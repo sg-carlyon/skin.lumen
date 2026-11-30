@@ -304,7 +304,7 @@
     <variable name="Image_SimpleBackground">
         <value condition="Skin.String(Background.Image,special://skin/extras/backgrounds/pink_blur.jpg)">special://skin/extras/backgrounds/blur/pink_blur.jpg</value>
         <value condition="!String.IsEmpty(Skin.String(Background.Image))">$INFO[Skin.String(Background.Image)]</value>
-        <value>special://skin/extras/backgrounds/blur/purple_blur.jpg</value>
+        <value>special://skin/extras/backgrounds/blur/lumen_blur.jpg</value>
     </variable>
 
     <variable name="Image_OSD_Poster">

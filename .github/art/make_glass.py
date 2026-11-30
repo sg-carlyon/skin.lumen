@@ -127,4 +127,15 @@ for y in range(bw):
 # same rounded corners as Arctic Fuse's backdrops
 bd.putalpha(Image.open(os.path.join("extras", "backgrounds", "dialogs", "classic_blur.png")).getchannel("A"))
 bd.save(os.path.join("extras", "backgrounds", "dialogs", "lumen_blur.png"), optimize=True)
+# Lumen's wallpaper for screens without artwork: the home's room colour with a faint cool glow at the top
+ww, wh = 960, 540
+wp = Image.new("RGB", (ww, wh))
+px = wp.load()
+for y in range(wh):
+    for x in range(ww):
+        dx = (x - ww * .5) / (ww * .62)
+        dy = (y - wh * .18) / (wh * .75)
+        g = math.exp(-2.2 * (dx * dx + dy * dy))
+        px[x, y] = (int(7 + 9 * g), int(9 + 12 * g), int(12 + 17 * g))
+wp.resize((1920, 1080), Image.BICUBIC).save(os.path.join("extras", "backgrounds", "blur", "lumen_blur.jpg"), quality=95)
 print("glass textures written to", OUT)

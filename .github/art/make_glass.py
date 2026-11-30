@@ -104,4 +104,14 @@ Image.new("RGBA", (2, 8), (255, 255, 255, a(.12))).save(os.path.join(OUT, "bar.p
 pill = Image.new("RGBA", (384, 192))
 ImageDraw.Draw(pill).rounded_rectangle((0, 0, 383, 191), 96, fill=(255, 255, 255, 255))
 pill.resize((96, 48), Image.LANCZOS).save(os.path.join(OUT, "pill.png"))
+# dialog rim: Arctic Fuse's dialog shape (64 px, ~20 px corners) with a capsule-style lit top edge
+S = 8
+rim = Image.new("L", (64 * S, 64 * S))
+ImageDraw.Draw(rim).rounded_rectangle((0, 0, 64 * S - 1, 64 * S - 1), 20 * S, outline=255, width=int(1.2 * S))
+fade = Image.new("L", (64 * S, 64 * S))
+for y in range(64 * S):
+    t = y / (64 * S)
+    ImageDraw.Draw(fade).line([(0, y), (64 * S, y)], fill=int(255 * (1.0 if t < .25 else max(.45, 1 - (t - .25) * 1.4))))
+from PIL import ImageChops
+white_alpha(ImageChops.multiply(rim, fade).resize((64, 64), Image.LANCZOS), "dialog-rim.png")
 print("glass textures written to", OUT)

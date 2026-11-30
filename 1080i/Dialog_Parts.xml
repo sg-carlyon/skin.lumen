@@ -570,7 +570,7 @@
                 </include>
                 <nested />
                 <control type="image">
-                    <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">common/dialog-outline.png</texture>
+                    <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">lumen/glass/dialog-rim.png</texture>
                 </control>
             </control>
         </definition>
@@ -592,7 +592,7 @@
 
     <include name="Part_Background_Glass_Border">
         <control type="image">
-            <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">common/dialog-outline.png</texture>
+            <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">lumen/glass/dialog-rim.png</texture>
         </control>
     </include>
 

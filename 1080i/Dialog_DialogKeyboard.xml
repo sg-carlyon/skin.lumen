@@ -127,7 +127,8 @@
                             <height>1</height>
                             <texture colordiffuse="$VAR[Color_DialogBorder]">common/white.png</texture>
                         </control>
-                        <include content="List_DialogSelect">
+                        <!-- left out unless AutoCompletion is installed: a hidden list still loads its plugin content, and Kodi asks to download the add-on every time the keyboard opens -->
+                        <include content="List_DialogSelect" condition="System.HasAddon(plugin.program.autocompletion)">
                             <param name="id">3</param>
                             <param name="textcolor">dialog_fg</param>
                             <param name="control">list</param>
@@ -136,8 +137,9 @@
                             <param name="itemlayout_include">Layout_DialogSimple</param>
                             <param name="orientation">vertical</param>
                             <content>plugin://plugin.program.autocompletion?info=autocomplete&amp;&amp;id=$INFO[Control.GetLabel(312).index(1)]</content>
-                            <visible>!Control.IsViible(313)</visible>
-                            <visible>!Control.IsViible(314)</visible>
+                            <visible>$EXP[Exp_AutoCompletion_IsEnabled]</visible>
+                            <visible>!Control.IsVisible(313)</visible>
+                            <visible>!Control.IsVisible(314)</visible>
                             <onup>9000</onup>
                             <onleft>8000</onleft>
                             <top>120</top>

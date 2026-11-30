@@ -9,12 +9,12 @@
     <color name="main_fg_12">1fededed</color>
     <color name="main_fg_06">0fededed</color>
 
-    <color name="main_bg_100">ff000000</color>
-    <color name="main_bg_90">e7000000</color>
-    <color name="main_bg_70">b3000000</color>
-    <color name="main_bg_50">80000000</color>
-    <color name="main_bg_30">4d000000</color>
-    <color name="main_bg_12">1f000000</color>
+    <color name="main_bg_100">ff07090c</color>
+    <color name="main_bg_90">e707090c</color>
+    <color name="main_bg_70">b307090c</color>
+    <color name="main_bg_50">8007090c</color>
+    <color name="main_bg_30">4d07090c</color>
+    <color name="main_bg_12">1f07090c</color>
 
     <color name="main_soft">4d4d4d4d</color>
     <color name="main_hard">b34d4d4d</color>

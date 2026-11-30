@@ -32,7 +32,7 @@
                 <param name="align">right</param>
             </include>
             <control type="label">
-                <label>$INFO[System.Time]$VAR[Furniture_Header_Right_Temperature, • ,]</label>
+                <label>$VAR[Lumen_Time]$VAR[Furniture_Header_Right_Temperature, • ,]</label>
                 <align>right</align>
                 <aligny>center</aligny>
                 <textcolor>$PARAM[textcolor]</textcolor>

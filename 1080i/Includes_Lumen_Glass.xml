@@ -50,6 +50,10 @@
         <value>$INFO[Container(9100).ListItem.Property(desc)]</value>
     </variable>
 
+    <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
+    <variable name="Lumen_Time">
+        <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>
+    </variable>
     <variable name="Lumen_Glass_AmPm">
         <value condition="String.IsEqual(System.Time(xx),PM)">pm</value>
         <value>am</value>

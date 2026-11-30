@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Lumen "Black glass" home (M2).
+    Shown by Home.xml unless Skin.HasSetting(Lumen.ClassicHome) brings back the Arctic Fuse 3 home.
+
+    Controls
+        9100  The menu: a wraplist, so Kodi scrolls it natively (smooth, wraps around). Each item is one
+              column: its artwork standing on the black glass with a reflection, and its name underneath.
+              The focused column is larger and lifted, its name sits in Arctic Fuse's white focus pill.
+
+    Layout (1920 x 1080): columns 326 px apart; artwork 270 px (focused 389 px, lifted); glass floor at
+    562 px; names centred at 819 px; description at 882 px; weather / time capsule top right with the
+    Paused and weather-warning chips to its left, top-aligned and clear of the artwork.
+
+    Menu artwork is the user's own, from special://profile/htpc-art/ (not shipped with the skin).
+    Textures in media/lumen/glass/ are generated (see .github/art/make_glass.py).
+-->
+<includes>
+
+    <!-- ===================== per-item colour, glow and pill size ===================== -->
+    <variable name="Lumen_Glass_Colour">
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),youtube)">FFFF2A2A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),livetv)">FF7D8BA8</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),movies)">FFFFA21A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),tvshows)">FF1FA8E0</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),browser)">FFFF8A1F</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),photos)">FF3FB4FF</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),library)">FF20B2AA</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),favourites)">FFFFC93A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),settings)">FF8590A8</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),desktop)">FF7BC043</value>
+        <value>FF8A9BB5</value>
+    </variable>
+    <variable name="Lumen_Glass_Glow">
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),youtube)">47FF2A2A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),livetv)">477D8BA8</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),movies)">47FFA21A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),tvshows)">471FA8E0</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),browser)">47FF8A1F</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),photos)">473FB4FF</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),library)">4720B2AA</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),favourites)">47FFC93A</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),settings)">478590A8</value>
+        <value condition="String.IsEqual(Container(9100).ListItem.Property(id),desktop)">477BC043</value>
+        <value>478A9BB5</value>
+    </variable>
+
+    <variable name="Lumen_Glass_AmPm">
+        <value condition="String.IsEqual(System.Time(xx),PM)">pm</value>
+        <value>am</value>
+    </variable>
+    <variable name="Lumen_Glass_Paused">
+        <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">Paused   $INFO[VideoPlayer.TVShowTitle]$INFO[VideoPlayer.Season,  ·  S]$INFO[VideoPlayer.Episode, E]</value>
+        <value condition="!String.IsEmpty(MusicPlayer.Title)">Paused   $INFO[MusicPlayer.Artist,, · ]$INFO[MusicPlayer.Title]</value>
+        <value>Paused   $INFO[Player.Title]</value>
+    </variable>
+
+    <!-- ===================== the menu items ===================== -->
+    <include name="Lumen_Glass_Items">
+        <item>
+            <label>YouTube</label>
+            <onclick>$VAR[Lumen_Glass_Action_YouTube]</onclick>
+            <property name="id">youtube</property>
+            <property name="art">special://profile/htpc-art/youtube-play-2026.png</property>
+            <property name="desc">Watch YouTube, with no ads or Shorts</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Live TV</label>
+            <onclick>ActivateWindow(TVGuide)</onclick>
+            <property name="id">livetv</property>
+            <property name="art">special://profile/htpc-art/livetv-ce-2026.png</property>
+            <property name="desc">Live channels and the TV guide</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Movies</label>
+            <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32028&amp;iconImage=movies.png&amp;mode=navigator.main&amp;action=MovieList",return)</onclick>
+            <property name="id">movies</property>
+            <property name="art">special://profile/htpc-art/movies-2026.png</property>
+            <property name="desc">Search, trending and new releases</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>TV shows</label>
+            <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32029&amp;iconImage=tv.png&amp;mode=navigator.main&amp;action=TVShowList",return)</onclick>
+            <property name="id">tvshows</property>
+            <property name="art">special://profile/htpc-art/tvshows-2026.png</property>
+            <property name="desc">Next episodes, trending and new seasons</property>
+            <property name="pill">l</property>
+        </item>
+        <item>
+            <label>Browser</label>
+            <onclick>$VAR[Lumen_Glass_Action_Browser]</onclick>
+            <property name="id">browser</property>
+            <property name="art">special://profile/htpc-art/firefox-logo.png</property>
+            <property name="desc">Browse the web</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Photos</label>
+            <onclick>$VAR[Lumen_Glass_Action_Photos]</onclick>
+            <property name="id">photos</property>
+            <property name="art">special://profile/htpc-art/immich-logo.png</property>
+            <property name="desc">Your photos and albums</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Library</label>
+            <onclick>RunScript(special://profile/scripts/library_menu.py)</onclick>
+            <property name="id">library</property>
+            <property name="art">special://profile/htpc-art/library-2026.png</property>
+            <property name="desc">Your own films, TV shows and music</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Favourites</label>
+            <onclick>ActivateWindow(Favourites)</onclick>
+            <property name="id">favourites</property>
+            <property name="art">special://profile/htpc-art/favourites-2026.png</property>
+            <property name="desc">Your saved shortcuts</property>
+            <property name="pill">l</property>
+        </item>
+        <item>
+            <label>Settings</label>
+            <onclick>ActivateWindow(Settings)</onclick>
+            <property name="id">settings</property>
+            <property name="art">special://profile/htpc-art/settings-2026.png</property>
+            <property name="desc">Kodi settings</property>
+            <property name="pill">m</property>
+        </item>
+        <item>
+            <label>Desktop</label>
+            <onclick>Quit</onclick>
+            <property name="id">desktop</property>
+            <property name="art">special://profile/htpc-art/desktop-2026.png</property>
+            <property name="desc">Close Kodi and go to the Windows desktop</property>
+            <property name="pill">m</property>
+        </item>
+    </include>
+
+    <!-- Apps that live outside Kodi run Skin.String(Lumen.Action.<Name>) when set, else the HTPC launcher. -->
+    <variable name="Lumen_Glass_Action_YouTube">
+        <value condition="!String.IsEmpty(Skin.String(Lumen.Action.YouTube))">$INFO[Skin.String(Lumen.Action.YouTube)]</value>
+        <value>RunScript(special://profile/scripts/htpc_launch.py,youtube)</value>
+    </variable>
+    <variable name="Lumen_Glass_Action_Browser">
+        <value condition="!String.IsEmpty(Skin.String(Lumen.Action.Browser))">$INFO[Skin.String(Lumen.Action.Browser)]</value>
+        <value>RunScript(special://profile/scripts/htpc_launch.py,browser)</value>
+    </variable>
+    <variable name="Lumen_Glass_Action_Photos">
+        <value condition="!String.IsEmpty(Skin.String(Lumen.Action.Photos))">$INFO[Skin.String(Lumen.Action.Photos)]</value>
+        <value>RunScript(special://profile/scripts/htpc_launch.py,photos)</value>
+    </variable>
+
+    <!-- ===================== one column of the menu ===================== -->
+    <include name="Lumen_Glass_Column">
+        <param name="focused" default="false" />
+        <definition>
+            <!-- artwork and its reflection in the glass -->
+            <control type="group">
+                <left>$PARAM[art_left]</left>
+                <top>$PARAM[art_top]</top>
+                <animation effect="zoom" start="$PARAM[zoom_from]" end="100" center="auto" time="360" tween="sine" easing="inout">$PARAM[anim]</animation>
+                <animation effect="fade" start="$PARAM[fade_from]" end="100" time="360" tween="sine" easing="inout">$PARAM[anim]</animation>
+                <control type="image">
+                    <width>$PARAM[art_size]</width>
+                    <height>$PARAM[art_size]</height>
+                    <aspectratio>keep</aspectratio>
+                    <colordiffuse>$PARAM[diffuse]</colordiffuse>
+                    <texture background="true">$INFO[ListItem.Property(art)]</texture>
+                </control>
+                <control type="image">
+                    <top>$PARAM[reflect_top]</top>
+                    <width>$PARAM[art_size]</width>
+                    <height>$PARAM[art_size]</height>
+                    <aspectratio>keep</aspectratio>
+                    <colordiffuse>$PARAM[diffuse]</colordiffuse>
+                    <texture background="true" flipy="true" diffuse="lumen/glass/reflmask.png">$INFO[ListItem.Property(art)]</texture>
+                </control>
+            </control>
+        </definition>
+    </include>
+
+    <include name="Lumen_Glass_Pill">
+        <param name="size" />
+        <param name="width" />
+        <definition>
+            <control type="image">
+                <left>$PARAM[left]</left>
+                <top>795</top>
+                <width>$PARAM[width]</width>
+                <height>48</height>
+                <texture colordiffuse="FFF4F6F9" border="24">lumen/glass/pill.png</texture>
+                <visible>String.IsEqual(ListItem.Property(pill),$PARAM[size])</visible>
+            </control>
+        </definition>
+    </include>
+
+    <!-- ===================== the screen ===================== -->
+    <include name="Lumen_Glass">
+        <control type="group">
+            <animation effect="fade" start="0" end="100" time="400" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="zoom" start="104" end="100" center="960,540" time="400" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="fade" start="100" end="0" time="300" tween="sine" easing="in">WindowClose</animation>
+            <animation effect="zoom" start="100" end="96" center="960,540" time="300" tween="sine" easing="in">WindowClose</animation>
+
+            <!-- room, glow in the focused item's colour, glass floor and its lit edge, colour pool -->
+            <control type="image">
+                <width>1920</width><height>1080</height>
+                <texture colordiffuse="FF07090C">common/white.png</texture>
+            </control>
+            <control type="image">
+                <width>1920</width><height>1080</height>
+                <colordiffuse>$VAR[Lumen_Glass_Glow]</colordiffuse>
+                <texture>lumen/glass/glow.png</texture>
+                <animation effect="fade" start="55" end="100" time="420" tween="sine" easing="inout" condition="Container(9100).OnNext | Container(9100).OnPrevious" reversible="false">Conditional</animation>
+            </control>
+            <control type="image">
+                <top>562</top><width>1920</width><height>518</height>
+                <texture>lumen/glass/floor.png</texture>
+            </control>
+            <control type="image">
+                <left>115</left><top>561</top><width>1690</width><height>2</height>
+                <texture>lumen/glass/edge.png</texture>
+            </control>
+            <control type="image">
+                <left>700</left><top>532</top><width>520</width><height>120</height>
+                <colordiffuse>$VAR[Lumen_Glass_Colour]</colordiffuse>
+                <texture>lumen/glass/spot.png</texture>
+                <animation effect="fade" start="40" end="100" time="420" tween="sine" easing="inout" condition="Container(9100).OnNext | Container(9100).OnPrevious" reversible="false">Conditional</animation>
+            </control>
+
+            <!-- the menu -->
+            <control type="wraplist" id="9100">
+                <left>-181</left>
+                <top>0</top>
+                <width>2282</width>
+                <height>1080</height>
+                <orientation>horizontal</orientation>
+                <focusposition>3</focusposition>
+                <scrolltime tween="sine" easing="inout">360</scrolltime>
+                <onup>9300</onup>
+                <ondown>9300</ondown>
+                <content>
+                    <include>Lumen_Glass_Items</include>
+                </content>
+                <itemlayout width="326" height="1080">
+                    <include content="Lumen_Glass_Column">
+                        <param name="art_left" value="28" />
+                        <param name="art_top" value="243" />
+                        <param name="art_size" value="270" />
+                        <param name="reflect_top" value="285" />
+                        <param name="diffuse" value="6CC8CDD4" />
+                        <param name="zoom_from" value="144" />
+                        <param name="fade_from" value="100" />
+                        <param name="anim" value="UnFocus" />
+                    </include>
+                    <control type="label">
+                        <left>0</left><top>795</top><width>326</width><height>48</height>
+                        <align>center</align><aligny>center</aligny>
+                        <font>font_midi</font>
+                        <textcolor>80FFFFFF</textcolor>
+                        <label>$INFO[ListItem.Label]</label>
+                    </control>
+                    <control type="label">
+                        <left>314</left><top>795</top><width>24</width><height>48</height>
+                        <align>center</align><aligny>center</aligny>
+                        <font>font_midi</font>
+                        <textcolor>2EFFFFFF</textcolor>
+                        <label>/</label>
+                    </control>
+                </itemlayout>
+                <focusedlayout width="326" height="1080">
+                    <include content="Lumen_Glass_Column">
+                        <param name="art_left" value="-31" />
+                        <param name="art_top" value="138" />
+                        <param name="art_size" value="389" />
+                        <param name="reflect_top" value="404" />
+                        <param name="diffuse" value="FFFFFFFF" />
+                        <param name="zoom_from" value="70" />
+                        <param name="fade_from" value="60" />
+                        <param name="anim" value="Focus" />
+                    </include>
+                    <control type="group">
+                        <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Focus</animation>
+                        <include content="Lumen_Glass_Pill"><param name="size" value="m" /><param name="width" value="196" /><param name="left" value="65" /></include>
+                        <include content="Lumen_Glass_Pill"><param name="size" value="l" /><param name="width" value="236" /><param name="left" value="45" /></include>
+                        <control type="label">
+                            <left>0</left><top>795</top><width>326</width><height>48</height>
+                            <align>center</align><aligny>center</aligny>
+                            <font>font_midi_bold</font>
+                            <textcolor>FF0C0F14</textcolor>
+                            <label>$INFO[ListItem.Label]</label>
+                        </control>
+                    </control>
+                    <control type="label">
+                        <left>314</left><top>795</top><width>24</width><height>48</height>
+                        <align>center</align><aligny>center</aligny>
+                        <font>font_midi</font>
+                        <textcolor>2EFFFFFF</textcolor>
+                        <label>/</label>
+                    </control>
+                </focusedlayout>
+            </control>
+
+            <!-- the room's edges (and side fades so the outer columns melt away), then what the focused item does -->
+            <control type="image">
+                <width>1920</width><height>1080</height>
+                <texture>lumen/glass/vignette.png</texture>
+            </control>
+            <control type="image">
+                <left>0</left><top>0</top><width>560</width><height>1080</height>
+                <texture>lumen/glass/sidefade.png</texture>
+            </control>
+            <control type="image">
+                <left>1360</left><top>0</top><width>560</width><height>1080</height>
+                <texture flipx="true">lumen/glass/sidefade.png</texture>
+            </control>
+            <control type="label">
+                <top>862</top><width>1920</width><height>40</height>
+                <align>center</align><aligny>center</aligny>
+                <font>font_mini</font>
+                <textcolor>99FFFFFF</textcolor>
+                <label>$INFO[Container(9100).ListItem.Property(desc)]</label>
+                <animation effect="fade" start="0" end="100" time="360" tween="sine" easing="inout" condition="Container(9100).OnNext | Container(9100).OnPrevious" reversible="false">Conditional</animation>
+            </control>
+
+            <include>Lumen_Glass_Corner</include>
+
+            <!-- nothing focusable above or below the menu yet: send up/down straight back to it -->
+            <control type="button" id="9300">
+                <left>-200</left><top>-200</top><width>1</width><height>1</height>
+                <texturefocus /><texturenofocus />
+                <onfocus>SetFocus(9100)</onfocus>
+            </control>
+        </control>
+    </include>
+
+    <!-- ===================== top-right corner ===================== -->
+    <include name="Lumen_Glass_Chip">
+        <param name="texture" default="lumen/glass/chip.png" />
+        <param name="color" default="FFF3F4F6" />
+        <definition>
+            <control type="grouplist">
+                <width>620</width><height>36</height>
+                <orientation>horizontal</orientation>
+                <align>right</align>
+                <visible>$PARAM[visible]</visible>
+                <animation effect="fade" start="0" end="100" time="450" tween="sine" easing="out">Visible</animation>
+                <animation effect="slide" start="0,-10" end="0,0" time="450" tween="sine" easing="out">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="300" tween="sine" easing="in">Hidden</animation>
+                <control type="button">
+                    <width>auto</width><height>36</height>
+                    <enable>false</enable>
+                    <font>font_tiny_bold</font>
+                    <textcolor>$PARAM[color]</textcolor>
+                    <disabledcolor>$PARAM[color]</disabledcolor>
+                    <textoffsetx>20</textoffsetx>
+                    <aligny>center</aligny>
+                    <texturenofocus border="18">$PARAM[texture]</texturenofocus>
+                    <texturefocus border="18">$PARAM[texture]</texturefocus>
+                    <label>$PARAM[label]</label>
+                </control>
+            </control>
+        </definition>
+    </include>
+
+    <include name="Lumen_Glass_Corner">
+        <control type="group">
+            <!-- chips: right-aligned against the capsule, top-aligned with it, clear of the artwork -->
+            <control type="grouplist">
+                <left>585</left><top>50</top><width>620</width><height>90</height>
+                <orientation>vertical</orientation>
+                <itemgap>8</itemgap>
+                <include content="Lumen_Glass_Chip">
+                    <param name="label" value="$VAR[Lumen_Glass_Paused]" />
+                    <param name="visible" value="Player.HasMedia + Player.Paused" />
+                </include>
+                <include content="Lumen_Glass_Chip">
+                    <param name="label" value="Weather warning" />
+                    <param name="texture" value="lumen/glass/chip_warn.png" />
+                    <param name="color" value="FFFFD27A" />
+                    <param name="visible" value="String.Contains(Window(Weather).Property(Current.WarningsText),warning)" />
+                </include>
+            </control>
+
+            <!-- smoked glass capsule -->
+            <control type="image">
+                <left>1182</left><top>30</top><width>720</width><height>200</height>
+                <texture border="60">lumen/glass/capsule_shadow.png</texture>
+            </control>
+            <control type="image">
+                <left>1222</left><top>50</top><width>640</width><height>140</height>
+                <texture border="34">lumen/glass/capsule.png</texture>
+            </control>
+
+            <!-- weather: now, today, tomorrow -->
+            <control type="group">
+                <visible>!String.IsEmpty(Window(Weather).Property(Current.Temperature))</visible>
+                <control type="image">
+                    <left>1251</left><top>70</top><width>54</width><height>54</height>
+                    <aspectratio>keep</aspectratio>
+                    <texture>$INFO[Window(Weather).Property(Current.ConditionIcon)]</texture>
+                </control>
+                <control type="label">
+                    <left>1320</left><top>62</top><width>240</width><height>52</height>
+                    <font>font_huge_bold</font><textcolor>FFF3F4F6</textcolor>
+                    <label>$INFO[Window(Weather).Property(Current.Temperature)]°</label>
+                </control>
+                <control type="label">
+                    <left>1320</left><top>116</top><width>240</width><height>26</height>
+                    <font>font_tiny</font><textcolor>9EFFFFFF</textcolor>
+                    <label>Today $INFO[Window(Weather).Property(Day0.HighTemp)]° / $INFO[Window(Weather).Property(Day0.LowTemp)]°</label>
+                </control>
+                <control type="grouplist">
+                    <left>1320</left><top>142</top><width>250</width><height>26</height>
+                    <orientation>horizontal</orientation>
+                    <itemgap>6</itemgap>
+                    <control type="label">
+                        <width>auto</width><height>26</height>
+                        <font>font_tiny</font><textcolor>73FFFFFF</textcolor>
+                        <label>Tomorrow $INFO[Window(Weather).Property(Day1.HighTemp)]° / $INFO[Window(Weather).Property(Day1.LowTemp)]°</label>
+                    </control>
+                    <control type="image">
+                        <top>2</top><width>22</width><height>22</height>
+                        <aspectratio>keep</aspectratio>
+                        <texture>$INFO[Window(Weather).Property(Day1.OutlookIcon)]</texture>
+                    </control>
+                </control>
+            </control>
+            <control type="image">
+                <left>1577</left><top>69</top><width>2</width><height>102</height>
+                <texture>lumen/glass/bar.png</texture>
+            </control>
+
+            <!-- time, day, date -->
+            <control type="label">
+                <left>1590</left><top>62</top><width>243</width><height>52</height>
+                <align>right</align>
+                <font>font_huge_bold</font><textcolor>FFF3F4F6</textcolor>
+                <label>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</label>
+            </control>
+            <control type="label">
+                <left>1590</left><top>116</top><width>243</width><height>26</height>
+                <align>right</align>
+                <font>font_tiny</font><textcolor>9EFFFFFF</textcolor>
+                <label>$INFO[System.Date(DDDD)]</label>
+            </control>
+            <control type="label">
+                <left>1590</left><top>142</top><width>243</width><height>26</height>
+                <align>right</align>
+                <font>font_tiny</font><textcolor>73FFFFFF</textcolor>
+                <label>$INFO[System.Date(d MMMM)]</label>
+            </control>
+        </control>
+    </include>
+
+</includes>

@@ -114,4 +114,17 @@ for y in range(64 * S):
     ImageDraw.Draw(fade).line([(0, y), (64 * S, y)], fill=int(255 * (1.0 if t < .25 else max(.45, 1 - (t - .25) * 1.4))))
 from PIL import ImageChops
 white_alpha(ImageChops.multiply(rim, fade).resize((64, 64), Image.LANCZOS), "dialog-rim.png")
+# Lumen's default dialog backdrop: smoked black with a faint cool sheen at the top (under dialog_overlay this reads like the capsule)
+bw = 720
+bd = Image.new("RGB", (bw, bw))
+px = bd.load()
+for y in range(bw):
+    for x in range(bw):
+        t = y / bw
+        dx = (x - bw * .5) / (bw * .5)
+        sheen = math.exp(-((t / .38) ** 2) - (dx / 1.1) ** 2)
+        px[x, y] = (int(14 + 26 * sheen), int(16 + 28 * sheen), int(21 + 33 * sheen))
+# same rounded corners as Arctic Fuse's backdrops
+bd.putalpha(Image.open(os.path.join("extras", "backgrounds", "dialogs", "classic_blur.png")).getchannel("A"))
+bd.save(os.path.join("extras", "backgrounds", "dialogs", "lumen_blur.png"), optimize=True)
 print("glass textures written to", OUT)

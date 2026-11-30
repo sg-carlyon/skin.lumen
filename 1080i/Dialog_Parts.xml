@@ -398,7 +398,7 @@
                 <visible>$PARAM[visible]</visible>
                 <include>Animation_FadeIn</include>
                 <include>Animation_FadeOut</include>
-                <texture colordiffuse="shadow_back">common/white.png</texture>
+                <texture colordiffuse="lumen_dim">common/white.png</texture>
             </control>
         </definition>
     </include>
@@ -627,8 +627,19 @@
                     <include condition="$PARAM[shadow]">Texture_Shadow_80</include>
                 </control>
                 <control type="image">
+                    <visible>!$EXP[Exp_Lumen_OnGlassHome]</visible>
                     <fadetime>background_fadetime</fadetime>
                     <texture border="40" colordiffuse="overlay_hard">$VAR[Image_Current_Background,,-diffuse-20.jpg]</texture>
+                </control>
+                <!-- on the black glass home there is no artwork behind the menu, so dialogs use Lumen's smoked backdrop -->
+                <control type="group">
+                    <visible>$EXP[Exp_Lumen_OnGlassHome]</visible>
+                    <control type="image">
+                        <texture border="20">special://skin/extras/backgrounds/dialogs/lumen_blur.png</texture>
+                    </control>
+                    <control type="image">
+                        <texture colordiffuse="dialog_overlay" border="20">common/dialog.png</texture>
+                    </control>
                 </control>
             </control>
             <include>Part_Background_Glass_Border</include>

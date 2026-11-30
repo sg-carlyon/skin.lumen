@@ -63,6 +63,7 @@
     <color name="shadow_hard">80000000</color>
     <color name="shadow_full">c0000000</color>
     <color name="shadow_back">80000000</color>
+    <color name="lumen_dim">b8040507</color>
 
     <!-- Misc -->
     <color name="yellow_star">d7ffcd3c</color>

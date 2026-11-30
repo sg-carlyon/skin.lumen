@@ -45,6 +45,11 @@
         <value>478A9BB5</value>
     </variable>
 
+    <variable name="Lumen_Glass_Desc_Line">
+        <value condition="String.IsEqual(Window(Home).Property(Lumen.Sub),library)">$INFO[Container(9200).ListItem.Property(desc)]</value>
+        <value>$INFO[Container(9100).ListItem.Property(desc)]</value>
+    </variable>
+
     <variable name="Lumen_Glass_AmPm">
         <value condition="String.IsEqual(System.Time(xx),PM)">pm</value>
         <value>am</value>
@@ -107,7 +112,8 @@
         </item>
         <item>
             <label>Library</label>
-            <onclick>RunScript(special://profile/scripts/library_menu.py)</onclick>
+            <onclick>SetProperty(Lumen.Sub,library,Home)</onclick>
+            <onclick>SetFocus(9200)</onclick>
             <property name="id">library</property>
             <property name="art">special://profile/htpc-art/library-2026.png</property>
             <property name="desc">Your own films, TV shows and music</property>
@@ -262,6 +268,9 @@
                         <font>font_midi</font>
                         <textcolor>80FFFFFF</textcolor>
                         <label>$INFO[ListItem.Label]</label>
+                        <visible>String.IsEmpty(Window(Home).Property(Lumen.Sub))</visible>
+                        <animation effect="fade" start="100" end="0" time="250" tween="sine" easing="in">Hidden</animation>
+                        <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Visible</animation>
                     </control>
                     <control type="label">
                         <left>314</left><top>795</top><width>24</width><height>48</height>
@@ -269,6 +278,9 @@
                         <font>font_midi</font>
                         <textcolor>2EFFFFFF</textcolor>
                         <label>/</label>
+                        <visible>String.IsEmpty(Window(Home).Property(Lumen.Sub))</visible>
+                        <animation effect="fade" start="100" end="0" time="250" tween="sine" easing="in">Hidden</animation>
+                        <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Visible</animation>
                     </control>
                 </itemlayout>
                 <focusedlayout width="326" height="1080">
@@ -283,6 +295,9 @@
                         <param name="anim" value="Focus" />
                     </include>
                     <control type="group">
+                        <visible>String.IsEmpty(Window(Home).Property(Lumen.Sub))</visible>
+                        <animation effect="fade" start="100" end="0" time="250" tween="sine" easing="in">Hidden</animation>
+                        <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Visible</animation>
                         <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Focus</animation>
                         <include content="Lumen_Glass_Pill"><param name="size" value="m" /><param name="width" value="196" /><param name="left" value="65" /></include>
                         <include content="Lumen_Glass_Pill"><param name="size" value="l" /><param name="width" value="236" /><param name="left" value="45" /></include>
@@ -300,6 +315,9 @@
                         <font>font_midi</font>
                         <textcolor>2EFFFFFF</textcolor>
                         <label>/</label>
+                        <visible>String.IsEmpty(Window(Home).Property(Lumen.Sub))</visible>
+                        <animation effect="fade" start="100" end="0" time="250" tween="sine" easing="in">Hidden</animation>
+                        <animation effect="fade" start="0" end="100" time="300" delay="120" tween="sine" easing="out">Visible</animation>
                     </control>
                 </focusedlayout>
             </control>
@@ -322,8 +340,68 @@
                 <align>center</align><aligny>center</aligny>
                 <font>font_mini</font>
                 <textcolor>99FFFFFF</textcolor>
-                <label>$INFO[Container(9100).ListItem.Property(desc)]</label>
+                <label>$VAR[Lumen_Glass_Desc_Line]</label>
                 <animation effect="fade" start="0" end="100" time="360" tween="sine" easing="inout" condition="Container(9100).OnNext | Container(9100).OnPrevious" reversible="false">Conditional</animation>
+            </control>
+
+            <!-- Library sub-menu: takes the name row's place under the carousel; Back, up or down return to the menu -->
+            <control type="list" id="9200">
+                <left>510</left><top>795</top><width>900</width><height>48</height>
+                <orientation>horizontal</orientation>
+                <scrolltime tween="sine" easing="inout">300</scrolltime>
+                <visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(Lumen.Sub),library)</visible>
+                <animation effect="fade" start="0" end="100" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="slide" start="0,14" end="0,0" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="220" tween="sine" easing="in">Hidden</animation>
+                <onback>ClearProperty(Lumen.Sub,Home)</onback>
+                <onback>SetFocus(9100)</onback>
+                <onup>ClearProperty(Lumen.Sub,Home)</onup>
+                <onup>SetFocus(9100)</onup>
+                <ondown>ClearProperty(Lumen.Sub,Home)</ondown>
+                <ondown>SetFocus(9100)</ondown>
+                <content>
+                    <item>
+                        <label>My films</label>
+                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+                        <property name="desc">Films in your own library</property>
+                    </item>
+                    <item>
+                        <label>My TV shows</label>
+                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+                        <property name="desc">TV shows in your own library</property>
+                    </item>
+                    <item>
+                        <label>Music</label>
+                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                        <onclick>ActivateWindow(Music,library://music/artists.xml/,return)</onclick>
+                        <property name="desc">Your music, by artist</property>
+                    </item>
+                </content>
+                <itemlayout width="300" height="48">
+                    <control type="label">
+                        <width>300</width><height>48</height>
+                        <align>center</align><aligny>center</aligny>
+                        <font>font_midi</font>
+                        <textcolor>99FFFFFF</textcolor>
+                        <label>$INFO[ListItem.Label]</label>
+                    </control>
+                </itemlayout>
+                <focusedlayout width="300" height="48">
+                    <control type="image">
+                        <left>22</left><width>256</width><height>48</height>
+                        <texture colordiffuse="FFF4F6F9" border="24">lumen/glass/pill.png</texture>
+                        <animation effect="zoom" start="92" end="100" center="auto" time="220" tween="sine" easing="out">Focus</animation>
+                    </control>
+                    <control type="label">
+                        <width>300</width><height>48</height>
+                        <align>center</align><aligny>center</aligny>
+                        <font>font_midi_bold</font>
+                        <textcolor>FF0C0F14</textcolor>
+                        <label>$INFO[ListItem.Label]</label>
+                    </control>
+                </focusedlayout>
             </control>
 
             <include>Lumen_Glass_Corner</include>

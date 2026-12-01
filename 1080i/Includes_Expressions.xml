@@ -79,7 +79,9 @@
     <!-- ============== -->
     <!-- Colour Schemes -->
     <!-- ============== -->
+    <expression name="Exp_Lumen_PlainMenu">[Container.Content() + String.StartsWith(Container.FolderPath,plugin://)]</expression>
     <expression name="Exp_Lumen_OnGlassHome">[Window.IsActive(Home) + !Skin.HasSetting(Lumen.ClassicHome)]</expression>
+    <expression name="Exp_Lumen_SmokedGlass">[$EXP[Exp_Lumen_OnGlassHome] | String.Contains(Window(Home).Property(TMDbHelper.ListItem.Current.BlurImage.Original),lumen_blur) | String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Current.BlurImage))]</expression>
     <expression name="Exp_DialogTheme_IsAdaptive">[$EXP[Exp_TMDbHelper_IsBlur] + Skin.String(Background.DialogImage,Adaptive)]</expression>
 
     <expression name="Exp_ColourHighlight_IsAqua">[String.IsEqual(Skin.String(focuscolor.name),ff00b8d4) + Skin.HasSetting(RevertSelectedText)]</expression>

@@ -627,13 +627,13 @@
                     <include condition="$PARAM[shadow]">Texture_Shadow_80</include>
                 </control>
                 <control type="image">
-                    <visible>!$EXP[Exp_Lumen_OnGlassHome]</visible>
+                    <visible>!$EXP[Exp_Lumen_SmokedGlass]</visible>
                     <fadetime>background_fadetime</fadetime>
                     <texture border="40" colordiffuse="overlay_hard">$VAR[Image_Current_Background,,-diffuse-20.jpg]</texture>
                 </control>
-                <!-- on the black glass home there is no artwork behind the menu, so dialogs use Lumen's smoked backdrop -->
+                <!-- with no artwork behind (the glass home, Settings, folders) dialogs and panels use Lumen's smoked backdrop -->
                 <control type="group">
-                    <visible>$EXP[Exp_Lumen_OnGlassHome]</visible>
+                    <visible>$EXP[Exp_Lumen_SmokedGlass]</visible>
                     <control type="image">
                         <texture border="20">special://skin/extras/backgrounds/dialogs/lumen_blur.png</texture>
                     </control>

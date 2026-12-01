@@ -151,9 +151,10 @@
         </control>
     </include>
 
+    <!-- Lumen: the home's smoked glass (same texture as the weather capsule) instead of a flat grey box -->
     <include name="Settings_Box">
         <control type="image">
-            <texture border="20" colordiffuse="main_fg_12">common/dialog.png</texture>
+            <texture border="30">lumen/glass/capsule.png</texture>
         </control>
     </include>
 
@@ -820,4 +821,18 @@
         </control>
     </include>
 
+    <include name="Lumen_Settings_TraktLists">
+        <control type="list" id="8503">
+            <include>Object_Hidden_List_Definition</include>
+            <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history&amp;tmdb_type=movie&amp;nextpage=false&amp;length=3</content>
+        </control>
+        <control type="list" id="8504">
+            <include>Object_Hidden_List_Definition</include>
+            <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history&amp;tmdb_type=episode&amp;nextpage=false&amp;length=3</content>
+        </control>
+        <control type="list" id="8505">
+            <include>Object_Hidden_List_Definition</include>
+            <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history_stats&amp;tmdb_type=both&amp;period=month&amp;months=8&amp;sort_how=asc</content>
+        </control>
+    </include>
 </includes>

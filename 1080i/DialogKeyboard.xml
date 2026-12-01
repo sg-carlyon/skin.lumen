@@ -3,11 +3,18 @@
 
     <defaultcontrol always="true">300</defaultcontrol>
 
-    <!-- Lumen: on the search screen, Enter on a search box that already has text (typed on a real keyboard)
-         goes to the results instead of opening this keyboard; an empty box still opens it -->
-    <onload condition="Window.IsVisible(1105)">RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/lumen-search-enter.json,use_rules=True)</onload>
+    <!-- Lumen: on the search screen (1105) this keyboard never appears - Enter / OK on the search box goes to the
+         results as you've typed them (YouTube TV style). Kodi still opens the keyboard, so it is kept hidden and the
+         lumen_kb_enter timer (Timers.xml) closes it on its first frame; a 2 second alarm shows it if that never ran. -->
+    <onload condition="Window.IsVisible(1105)">SetProperty(Lumen.KBCheck,1,Home)</onload>
+    <onload condition="Window.IsVisible(1105)">AlarmClock(lumen_kbcheck,ClearProperty(Lumen.KBCheck,Home),00:02,silent)</onload>
+    <onunload>ClearProperty(Lumen.KBCheck,Home)</onunload>
+    <onunload>CancelAlarm(lumen_kbcheck,true)</onunload>
 
     <controls>
-        <include>DialogKeyboard</include>
+        <control type="group">
+            <visible allowhiddenfocus="true">String.IsEmpty(Window(Home).Property(Lumen.KBCheck))</visible>
+            <include>DialogKeyboard</include>
+        </control>
     </controls>
 </window>

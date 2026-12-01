@@ -1670,7 +1670,9 @@
                         <param name="control">button</param>
                         <label>$VAR[Label_DialogInfo_PlayButton]</label>
                         <onfocus>ClearProperty(DialogInfo.ArtworkView)</onfocus>
-                        <onclick>$VAR[Action_DialogInfo_PlayMedia]</onclick>
+                        <!-- Lumen: TMDb Helper films / episodes play straight with POV (no placeholder video, one refresh rate change) -->
+                        <onclick condition="System.AddonIsEnabled(plugin.video.pov) + String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | !String.IsEmpty(ListItem.Property(tmdb_id))]]]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
+                        <onclick condition="!System.AddonIsEnabled(plugin.video.pov) | !String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/) | ![[[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | !String.IsEmpty(ListItem.Property(tmdb_id))]]]]">$VAR[Action_DialogInfo_PlayMedia]</onclick>
                     </include>
 
                     <!-- Lumen: Choose link - POV's full link list for this film / episode (auto-play skips it) -->

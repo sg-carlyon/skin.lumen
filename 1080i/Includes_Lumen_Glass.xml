@@ -120,6 +120,13 @@
         <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=episode&amp;tmdb_id=$VAR[Lumen_ShowTmdbId]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]&amp;autoplay=false</value>
     </variable>
 
+    <!-- Play straight with POV (same as Choose link, but POV's auto-play picks the link). Used for TMDb Helper films
+         and episodes so playback skips TMDb Helper's resolve step, whose placeholder video made the TV change refresh rate twice -->
+    <variable name="Lumen_Play_Path">
+        <value condition="String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=movie&amp;tmdb_id=$VAR[Lumen_TmdbId]</value>
+        <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=episode&amp;tmdb_id=$VAR[Lumen_ShowTmdbId]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]</value>
+    </variable>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>

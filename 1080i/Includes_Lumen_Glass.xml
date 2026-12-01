@@ -141,6 +141,16 @@
         <value>Tomorrow $INFO[Window(Weather).Property(Day1.HighTemp)]° / $INFO[Window(Weather).Property(Day1.LowTemp)]°</value>
     </variable>
 
+    <!-- POV's in-playback prompts (episodes.xml): button labels for "Skip the intro?" and "Still watching?" -->
+    <variable name="Lumen_Prompt_Yes">
+        <value condition="String.IsEqual(Window.Property(tikiskins.nextep_function),skip_intro)">Skip intro</value>
+        <value>Keep watching</value>
+    </variable>
+    <variable name="Lumen_Prompt_No">
+        <value condition="String.IsEqual(Window.Property(tikiskins.nextep_function),skip_intro)">Not now</value>
+        <value>Stop</value>
+    </variable>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>

@@ -8,4 +8,17 @@
         <stop>!Window.IsVisible(1191) | !String.IsEqual(Window(1191).Property(SplashTest.AutoTime),true) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(splashtest_autotime),3)</stop>
         <onstop condition="Window.IsVisible(1191) + String.IsEqual(Window(1191).Property(SplashTest.AutoTime),true)">SetProperty(SplashTest.Hour,$VAR[Value_StartUp_Test_NextHour],1191)</onstop>
     </timer>
+    <!-- Lumen search works like YouTube TV: results update as you type and Enter / OK never opens a second keyboard.
+         Enter on the search box makes Kodi open its keyboard; this closes it on its first frame, before it shows
+         (DialogKeyboard.xml keeps it hidden until then), and goes to the results - or back to the box if it is empty. -->
+    <timer>
+        <name>lumen_kb_enter</name>
+        <description>Search screen: close the keyboard Enter opened and focus the results (or the empty search box).</description>
+        <start reset="true">Window.IsActive(virtualkeyboard) + Window.IsVisible(1105) + !String.IsEmpty(Window(Home).Property(Lumen.KBCheck))</start>
+        <stop>!Window.IsVisible(virtualkeyboard)</stop>
+        <onstart>Dialog.Close(virtualkeyboard)</onstart>
+        <onstart>ClearProperty(Lumen.KBCheck,Home)</onstart>
+        <onstop condition="Window.IsActive(1105) + !String.IsEmpty(Control.GetLabel(3000).index(1))">SetFocus(500)</onstop>
+        <onstop condition="Window.IsActive(1105) + String.IsEmpty(Control.GetLabel(3000).index(1))">SetFocus(3000)</onstop>
+    </timer>
 </timers>

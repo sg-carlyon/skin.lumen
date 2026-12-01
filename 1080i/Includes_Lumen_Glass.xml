@@ -105,6 +105,21 @@
         <value condition="String.IsEqual(ListItem.Label,Next Episodes)">The next episode of each show you're watching</value>
     </variable>
 
+    <!-- Lumen: TMDb ids for "Choose link" on the info page (TMDb Helper items, POV items, library items) -->
+    <variable name="Lumen_TmdbId">
+        <value condition="!String.IsEmpty(ListItem.Property(tmdb_id))">$INFO[ListItem.Property(tmdb_id)]</value>
+        <value>$INFO[ListItem.UniqueID(tmdb)]</value>
+    </variable>
+    <variable name="Lumen_ShowTmdbId">
+        <value condition="!String.IsEmpty(ListItem.Property(tvshow.tmdb_id))">$INFO[ListItem.Property(tvshow.tmdb_id)]</value>
+        <value condition="!String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb))">$INFO[ListItem.Property(tvshow.uniqueid.tmdb)]</value>
+        <value>$INFO[ListItem.Property(tmdb_id)]</value>
+    </variable>
+    <variable name="Lumen_ChooseLink_Path">
+        <value condition="String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=movie&amp;tmdb_id=$VAR[Lumen_TmdbId]&amp;autoplay=false</value>
+        <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=episode&amp;tmdb_id=$VAR[Lumen_ShowTmdbId]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]&amp;autoplay=false</value>
+    </variable>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>

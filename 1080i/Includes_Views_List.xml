@@ -130,6 +130,7 @@
             <bottom>0</bottom>
             <right>0</right>
             <control type="image">
+                <visible>!$EXP[Exp_Lumen_PlainMenu]</visible>
                 <include>Texture_Shadow_40</include>
                 <texture colordiffuse="main_fg_12" border="20">common/box.png</texture>
             </control>
@@ -137,7 +138,38 @@
                 <texture diffuse="diffuse/square_w612_h612.png" background="true">$INFO[ListItem.Icon]</texture>
                 <fadetime>background_fadetime</fadetime>
                 <aspectratio scalediffuse="false">scale</aspectratio>
-                <visible>![$EXP[Exp_IsGenre] | $EXP[Exp_IsStudio] | $EXP[Exp_IsCountry]]</visible>
+                <visible>![$EXP[Exp_IsGenre] | $EXP[Exp_IsStudio] | $EXP[Exp_IsCountry]] + !$EXP[Exp_Lumen_PlainMenu]</visible>
+            </control>
+            <!-- Lumen: plain add-on menus (POV) - the home's smoked glass, the highlighted item's symbol and a line about it -->
+            <control type="group">
+                <visible>$EXP[Exp_Lumen_PlainMenu]</visible>
+                <control type="image">
+                    <left>-40</left><top>-28</top><right>-40</right><bottom>-52</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="30">lumen/glass/capsule.png</texture>
+                </control>
+                <control type="image">
+                    <centerleft>50%</centerleft><top>110</top><width>240</width><height>240</height>
+                    <texture colordiffuse="E6FFFFFF" background="true">$INFO[ListItem.Icon]</texture>
+                    <aspectratio>keep</aspectratio>
+                    <fadetime>200</fadetime>
+                </control>
+                <control type="label">
+                    <left>40</left><right>40</right><top>420</top><height>48</height>
+                    <align>center</align><aligny>center</aligny>
+                    <font>font_midi_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+                <control type="textbox">
+                    <left>60</left><right>60</right><top>478</top><height>90</height>
+                    <align>center</align>
+                    <font>font_mini</font>
+                    <textcolor>99FFFFFF</textcolor>
+                    <label>$VAR[Lumen_Menu_Desc]</label>
+                </control>
             </control>
             <control type="group">
                 <visible>[$EXP[Exp_IsGenre] | $EXP[Exp_IsStudio] | $EXP[Exp_IsCountry]]</visible>

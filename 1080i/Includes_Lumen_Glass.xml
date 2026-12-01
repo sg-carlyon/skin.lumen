@@ -50,6 +50,32 @@
         <value>$INFO[Container(9100).ListItem.Property(desc)]</value>
     </variable>
 
+    <!-- one line about each POV menu entry, shown on the smoked glass panel -->
+    <variable name="Lumen_Menu_Desc">
+        <value condition="String.IsEqual(ListItem.Label,Search) + String.Contains(Container.FolderPath,TVShowList)">Find any TV show by title</value>
+        <value condition="String.IsEqual(ListItem.Label,Search)">Find any movie by title</value>
+        <value condition="String.IsEqual(ListItem.Label,Trending)">What everyone's watching right now</value>
+        <value condition="String.IsEqual(ListItem.Label,Trending Recent)">Trending titles from the last few months</value>
+        <value condition="String.IsEqual(ListItem.Label,Most Watched This Week)">The most watched this week on Trakt</value>
+        <value condition="String.IsEqual(ListItem.Label,Trending This Week)">Trending over the past seven days</value>
+        <value condition="String.IsEqual(ListItem.Label,Popular)">Popular right now on TMDb</value>
+        <value condition="String.IsEqual(ListItem.Label,Premieres) + String.Contains(Container.FolderPath,TVShowList)">New shows that have just premiered</value>
+        <value condition="String.IsEqual(ListItem.Label,Premieres)">New movies just released</value>
+        <value condition="String.IsEqual(ListItem.Label,Latest Releases)">Recently out to stream or rent</value>
+        <value condition="String.IsEqual(ListItem.Label,Up Coming)">Coming soon</value>
+        <value condition="String.IsEqual(ListItem.Label,Blockbusters)">Big-budget hits</value>
+        <value condition="String.IsEqual(ListItem.Label,Oscar Winners)">Best Picture winners</value>
+        <value condition="String.IsEqual(ListItem.Label,Genres)">Browse by genre</value>
+        <value condition="String.IsEqual(ListItem.Label,Years)">Browse by release year</value>
+        <value condition="String.IsEqual(ListItem.Label,Networks)">Browse by TV network</value>
+        <value condition="String.IsEqual(ListItem.Label,Because You Watched...)">More like what you've watched</value>
+        <value condition="String.IsEqual(ListItem.Label,Watched)">What you've already watched</value>
+        <value condition="String.IsEqual(ListItem.Label,In Progress)">Pick up where you left off</value>
+        <value condition="String.IsEqual(ListItem.Label,In Progress TV Shows)">Shows you're part-way through</value>
+        <value condition="String.IsEqual(ListItem.Label,In Progress Episodes)">Episodes you've started</value>
+        <value condition="String.IsEqual(ListItem.Label,Next Episodes)">The next episode of each show you're watching</value>
+    </variable>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>
@@ -120,7 +146,7 @@
             <onclick>SetFocus(9200)</onclick>
             <property name="id">library</property>
             <property name="art">special://profile/htpc-art/library-2026.png</property>
-            <property name="desc">Your own films, TV shows and music</property>
+            <property name="desc">Your own movies, TV shows and music</property>
             <property name="pill">m</property>
         </item>
         <item>
@@ -365,10 +391,10 @@
                 <ondown>SetFocus(9100)</ondown>
                 <content>
                     <item>
-                        <label>My films</label>
+                        <label>My movies</label>
                         <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
                         <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
-                        <property name="desc">Films in your own library</property>
+                        <property name="desc">Movies in your own library</property>
                     </item>
                     <item>
                         <label>My TV shows</label>

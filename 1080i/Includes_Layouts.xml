@@ -1239,10 +1239,23 @@
                             <include content="Object_Right" condition="$PARAM[variation]">
                                 <param name="right">60</param>
                             </include>
-                            <include content="Object_InfoCircle_Image">
-                                <param name="colordiffuse">white</param>
-                                <param name="icon">$VAR[Image_MediaList_Thumb]</param>
-                            </include>
+                            <control type="group">
+                                <visible>!$EXP[Exp_Lumen_PlainMenu]</visible>
+                                <include content="Object_InfoCircle_Image">
+                                    <param name="colordiffuse">white</param>
+                                    <param name="icon">$VAR[Image_MediaList_Thumb]</param>
+                                </include>
+                            </control>
+                            <!-- Lumen: plain add-on menus show the item's own symbol, small and centred in the badge -->
+                            <control type="group">
+                                <visible>$EXP[Exp_Lumen_PlainMenu]</visible>
+                                <include content="Object_InfoCircle_Image">
+                                    <param name="colordiffuse">E6FFFFFF</param>
+                                    <param name="icon">$INFO[ListItem.Icon]</param>
+                                    <param name="bordersize">13</param>
+                                    <param name="aspectratio">keep</param>
+                                </include>
+                            </control>
                             <control type="label">
                                 <font>font_mini</font>
                                 <label>$INFO[ListItem.Label]</label>
@@ -1283,10 +1296,23 @@
                             <include content="Object_Right" condition="$PARAM[variation]">
                                 <param name="right">60</param>
                             </include>
-                            <include content="Object_InfoCircle_Image">
-                                <param name="colordiffuse">white</param>
-                                <param name="icon">$VAR[Image_MediaList_Thumb]</param>
-                            </include>
+                            <control type="group">
+                                <visible>!$EXP[Exp_Lumen_PlainMenu]</visible>
+                                <include content="Object_InfoCircle_Image">
+                                    <param name="colordiffuse">white</param>
+                                    <param name="icon">$VAR[Image_MediaList_Thumb]</param>
+                                </include>
+                            </control>
+                            <!-- Lumen: plain add-on menus show the item's own symbol, small and centred in the badge -->
+                            <control type="group">
+                                <visible>$EXP[Exp_Lumen_PlainMenu]</visible>
+                                <include content="Object_InfoCircle_Image">
+                                    <param name="colordiffuse">FF0C0F14</param>
+                                    <param name="icon">$INFO[ListItem.Icon]</param>
+                                    <param name="bordersize">13</param>
+                                    <param name="aspectratio">keep</param>
+                                </include>
+                            </control>
                             <control type="label">
                                 <font>font_mini</font>
                                 <label>$INFO[ListItem.Label]</label>

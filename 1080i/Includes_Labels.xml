@@ -284,6 +284,7 @@
 
     <variable name="Label_Setting_ColourBackground">
         <value condition="String.IsEmpty(Skin.String(Background.Image))">$LOCALIZE[571]</value>
+        <value condition="Skin.String(Background.Image,special://skin/extras/backgrounds/blur/lumen_blur.jpg)">Lumen</value>
         <value condition="Skin.String(Background.Image,special://skin/extras/backgrounds/blur/purple_blur.jpg)">$LOCALIZE[31220]</value>
         <value condition="Skin.String(Background.Image,special://skin/extras/backgrounds/blur/blue_blur.jpg)">$LOCALIZE[762]</value>
         <value condition="[Skin.String(Background.Image,special://skin/extras/backgrounds/blur/pink_blur.jpg) | Skin.String(Background.Image,special://skin/extras/backgrounds/pink_blur.jpg)]">$LOCALIZE[31224]</value>

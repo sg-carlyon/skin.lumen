@@ -11,7 +11,7 @@
     </include>
 
     <variable name="Color_DialogBorder">
-        <value>dialog_fg_06</value>
+        <value>lumen_rim</value>
     </variable>
 
     <variable name="Color_Directory">

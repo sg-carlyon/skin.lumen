@@ -216,6 +216,27 @@
         </definition>
     </include>
 
+    <!-- Lumen: info page buttons use the home's white focus pill instead of an underline -->
+    <include name="Button_Pill_Switcher">
+        <param name="control">togglebutton</param>
+        <definition>
+            <control type="$PARAM[control]" id="$PARAM[id]">
+                <nested />
+                <width>auto</width>
+                <height>54</height>
+                <aligny>center</aligny>
+                <textoffsetx>28</textoffsetx>
+                <font>font_main_bold</font>
+                <textcolor>dialog_fg_30</textcolor>
+                <focusedcolor>FF0C0F14</focusedcolor>
+                <texturefocus border="27" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                <alttexturefocus border="27" colordiffuse="FFF4F6F9">lumen/glass/pill.png</alttexturefocus>
+                <texturenofocus />
+                <alttexturenofocus />
+            </control>
+        </definition>
+    </include>
+
     <include name="Button_Underline_Switcher">
         <param name="control">togglebutton</param>
         <definition>

@@ -332,18 +332,9 @@
                                 <include>Object_Hidden_List_Definition</include>
                                 <content>videodb://tvshows/titles</content>
                             </control>
-                            <control type="list" id="8503">
-                                <include>Object_Hidden_List_Definition</include>
-                                <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history&amp;tmdb_type=movie&amp;nextpage=false&amp;length=3</content>
-                            </control>
-                            <control type="list" id="8504">
-                                <include>Object_Hidden_List_Definition</include>
-                                <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history&amp;tmdb_type=episode&amp;nextpage=false&amp;length=3</content>
-                            </control>
-                            <control type="list" id="8505">
-                                <include>Object_Hidden_List_Definition</include>
-                                <content>plugin://plugin.video.themoviedb.helper/?info=trakt_history_stats&amp;tmdb_type=both&amp;period=month&amp;months=8&amp;sort_how=asc</content>
-                            </control>
+                            <!-- Lumen: Trakt history only when asked for (Skin.SetBool(Lumen.TraktStatistics)); without a linked
+                                 sync provider TMDb Helper prompts to set one up every time Settings opens -->
+                            <include condition="Skin.HasSetting(Lumen.TraktStatistics)">Lumen_Settings_TraktLists</include>
 
                             <control type="grouplist">
                                 <pagecontrol>65</pagecontrol>
@@ -390,7 +381,7 @@
                                                 <control type="group">
                                                     <top>70</top>
                                                     <left>10</left>
-                                                    <include content="Settings_Statistics_Daily">
+                                                    <include content="Settings_Statistics_Daily" condition="Skin.HasSetting(Lumen.TraktStatistics)">
                                                         <param name="id">8506</param>
                                                     </include>
                                                 </control>

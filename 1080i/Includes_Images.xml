@@ -297,13 +297,14 @@
         <value condition="Skin.String(Background.DialogImage,Coal)">special://skin/extras/backgrounds/dialogs/coal_blur.png</value>
         <value condition="Skin.String(Background.DialogImage,Chalk)">special://skin/extras/backgrounds/dialogs/chalk_blur.png</value>
         <value condition="Skin.String(Background.DialogImage,Onyx)">special://skin/extras/backgrounds/dialogs/onyx_blur.png</value>
-        <value>special://skin/extras/backgrounds/dialogs/classic_blur.png</value>
+        <value condition="Skin.String(Background.DialogImage,Classic)">special://skin/extras/backgrounds/dialogs/classic_blur.png</value>
+        <value>special://skin/extras/backgrounds/dialogs/lumen_blur.png</value>
     </variable>
 
     <variable name="Image_SimpleBackground">
         <value condition="Skin.String(Background.Image,special://skin/extras/backgrounds/pink_blur.jpg)">special://skin/extras/backgrounds/blur/pink_blur.jpg</value>
         <value condition="!String.IsEmpty(Skin.String(Background.Image))">$INFO[Skin.String(Background.Image)]</value>
-        <value>special://skin/extras/backgrounds/blur/purple_blur.jpg</value>
+        <value>special://skin/extras/backgrounds/blur/lumen_blur.jpg</value>
     </variable>
 
     <variable name="Image_OSD_Poster">
@@ -325,6 +326,7 @@
     </variable>
 
     <variable name="Image_Background">
+        <value condition="$EXP[Exp_Lumen_PlainMenu]"></value>
         <value condition="$EXP[Exp_BackgroundArtwork_IsSimple]">$INFO[Window(Home).Property(TMDbHelper.SimpleBackground.BlurImage)]</value>
         <value condition="!String.IsEmpty(Window.Property(TMDbHelper.ListItem.BlurImage))">$INFO[Window.Property(TMDbHelper.ListItem.BlurImage)]</value>
         <value>$INFO[Window(Home).Property(TMDbHelper.ListItem.Current.BlurImage)]</value>
@@ -392,6 +394,7 @@
     </variable>
 
     <variable name="Image_Foreground">
+        <value condition="$EXP[Exp_Lumen_PlainMenu]"></value>
         <value condition="$EXP[Exp_BackgroundArtwork_IsSimple]">$INFO[Window(Home).Property(TMDbHelper.SimpleBackground.BlurImage.Original)]</value>
         <value condition="!$EXP[Exp_TMDbHelper_IsBlur]">$VAR[Image_Foreground_NoService]</value>
         <value condition="!String.IsEmpty(Window.Property(TMDbHelper.ListItem.BlurImage.Original))">$INFO[Window.Property(TMDbHelper.ListItem.BlurImage.Original)]</value>

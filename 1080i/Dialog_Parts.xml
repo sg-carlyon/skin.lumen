@@ -398,7 +398,7 @@
                 <visible>$PARAM[visible]</visible>
                 <include>Animation_FadeIn</include>
                 <include>Animation_FadeOut</include>
-                <texture colordiffuse="shadow_back">common/white.png</texture>
+                <texture colordiffuse="lumen_dim">common/white.png</texture>
             </control>
         </definition>
     </include>
@@ -570,7 +570,7 @@
                 </include>
                 <nested />
                 <control type="image">
-                    <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">common/dialog-outline.png</texture>
+                    <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">lumen/glass/dialog-rim.png</texture>
                 </control>
             </control>
         </definition>
@@ -592,7 +592,7 @@
 
     <include name="Part_Background_Glass_Border">
         <control type="image">
-            <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">common/dialog-outline.png</texture>
+            <texture colordiffuse="$VAR[Color_DialogBorder]" border="20">lumen/glass/dialog-rim.png</texture>
         </control>
     </include>
 
@@ -627,8 +627,19 @@
                     <include condition="$PARAM[shadow]">Texture_Shadow_80</include>
                 </control>
                 <control type="image">
+                    <visible>!$EXP[Exp_Lumen_SmokedGlass]</visible>
                     <fadetime>background_fadetime</fadetime>
                     <texture border="40" colordiffuse="overlay_hard">$VAR[Image_Current_Background,,-diffuse-20.jpg]</texture>
+                </control>
+                <!-- with no artwork behind (the glass home, Settings, folders) dialogs and panels use Lumen's smoked backdrop -->
+                <control type="group">
+                    <visible>$EXP[Exp_Lumen_SmokedGlass]</visible>
+                    <control type="image">
+                        <texture border="20">special://skin/extras/backgrounds/dialogs/lumen_blur.png</texture>
+                    </control>
+                    <control type="image">
+                        <texture colordiffuse="dialog_overlay" border="20">common/dialog.png</texture>
+                    </control>
                 </control>
             </control>
             <include>Part_Background_Glass_Border</include>

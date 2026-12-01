@@ -1653,10 +1653,10 @@
                 </include>
                 <control type="grouplist" id="9000">
                     <orientation>horizontal</orientation>
-                    <top>-2</top>
-                    <left>20</left>
+                    <top>0</top>
+                    <left>-8</left>
                     <height>57</height>
-                    <itemgap>40</itemgap>
+                    <itemgap>4</itemgap>
                     <ondown>90001</ondown>
                     <onleft>SetProperty(DialogInfo.ArtworkReverse,true)</onleft>
                     <onleft>8100</onleft>
@@ -1665,7 +1665,7 @@
                     <onup condition="$EXP[Exp_TMDbHelper_IsData]">ActivateWindow(1113)</onup>
 
                     <!-- Play/Browse -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4001</param>
                         <param name="control">button</param>
                         <label>$VAR[Label_DialogInfo_PlayButton]</label>
@@ -1674,7 +1674,7 @@
                     </include>
 
                     <!-- Button 0 -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4002</param>
                         <param name="control">button</param>
                         <label>$INFO[Container(4900).ListItemAbsolute(0).Label]</label>
@@ -1685,7 +1685,7 @@
                     </include>
 
                     <!-- Button 1 -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4003</param>
                         <param name="control">button</param>
                         <label>$INFO[Container(4900).ListItemAbsolute(1).Label]</label>
@@ -1696,7 +1696,7 @@
                     </include>
 
                     <!-- Button 2 -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4004</param>
                         <param name="control">button</param>
                         <label>$INFO[Container(4900).ListItemAbsolute(2).Label]</label>
@@ -1707,7 +1707,7 @@
                     </include>
 
                     <!-- Options -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4005</param>
                         <param name="control">button</param>
                         <label>$LOCALIZE[33063]</label>
@@ -1912,15 +1912,15 @@
 
                 <control type="grouplist" id="9000">
                     <orientation>horizontal</orientation>
-                    <top>-2</top>
-                    <left>20</left>
+                    <top>0</top>
+                    <left>-8</left>
                     <height>57</height>
-                    <itemgap>40</itemgap>
+                    <itemgap>4</itemgap>
                     <ondown>5000</ondown>
                     <onup condition="$EXP[Exp_TMDbHelper_IsData]">ActivateWindow(1113)</onup>
 
                     <!-- Info -->
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4001</param>
                         <label>$VAR[Label_DialogInfo_PlayButton]</label>
                         <usealttexture>false</usealttexture>
@@ -1944,7 +1944,7 @@
                         <onclick condition="!String.IsEqual(ListItem.DBType,artist) + System.AddonIsEnabled(script.playalbum) + String.IsEqual(ListItem.DBType,song)">RunScript(script.playalbum,songid=$INFO[ListItem.DBID])</onclick>
                     </include>
 
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4007</param>
                         <label>$LOCALIZE[563]</label>
                         <usealttexture>false</usealttexture>
@@ -1953,7 +1953,7 @@
                         <visible>Control.IsEnabled(7)</visible>
                     </include>
 
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4010</param>
                         <label>$LOCALIZE[39123]</label>
                         <usealttexture>false</usealttexture>
@@ -1962,7 +1962,7 @@
                         <visible>Control.IsEnabled(10)</visible>
                     </include>
 
-                    <include content="Button_Underline_Switcher">
+                    <include content="Button_Pill_Switcher">
                         <param name="id">4006</param>
                         <label>$LOCALIZE[184]</label>
                         <usealttexture>false</usealttexture>

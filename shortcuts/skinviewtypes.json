@@ -119,7 +119,7 @@
             "rule": "Container.Content(movies)",
             "viewtypes": ["501", "502", "503", "504", "505", "506", "509", "511", "512", "513", "514", "516", "580", "581", "582", "583", "584"],
             "library": "502",
-            "plugins": "502"
+            "plugins": "506"
         },
         "sets": {
             "rule": "Container.Content(sets)",
@@ -131,7 +131,7 @@
             "rule": "!String.IsEqual(Container.Property(param.info),episode_groups) + !String.IsEqual(Container.Property(param.info),episode_group_seasons) + Container.Content(tvshows)",
             "viewtypes": ["501", "502", "503", "504", "505", "506", "509", "511", "512", "513", "514", "516", "521", "522", "524", "526", "527", "528", "580", "581", "582", "583", "584", "551", "552", "554", "556"],
             "library": "502",
-            "plugins": "502"
+            "plugins": "506"
         },
         "episode-groups-tvshows": {
             "rule": "String.IsEqual(Container.Property(param.info),episode_groups) + Container.Content(tvshows)",

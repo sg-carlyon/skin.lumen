@@ -1673,6 +1673,16 @@
                         <onclick>$VAR[Action_DialogInfo_PlayMedia]</onclick>
                     </include>
 
+                    <!-- Lumen: Choose link - POV's full link list for this film / episode (auto-play skips it) -->
+                    <include content="Button_Pill_Switcher">
+                        <param name="id">4010</param>
+                        <param name="control">button</param>
+                        <label>Choose link</label>
+                        <onfocus>ClearProperty(DialogInfo.ArtworkView)</onfocus>
+                        <onclick>RunPlugin($VAR[Lumen_ChooseLink_Path])</onclick>
+                        <visible>System.AddonIsEnabled(plugin.video.pov) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | !String.IsEmpty(ListItem.Property(tmdb_id))]]]</visible>
+                    </include>
+
                     <!-- Button 0 -->
                     <include content="Button_Pill_Switcher">
                         <param name="id">4002</param>

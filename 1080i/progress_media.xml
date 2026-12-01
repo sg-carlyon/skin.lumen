@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen: POV's "finding links / starting" window (POV looks in the current skin first for progress_media.xml).
+     Films and episodes get a cinematic screen: the artwork, the logo and a smoked glass status capsule.
+     POV also uses this window for other messages (e.g. the Trakt sign-in code, yes/no questions): then its text
+     and buttons are shown plainly. Control ids POV uses: 2000 text, 5000 progress, 10 / 11 buttons. -->
+<window>
+    <defaultcontrol>10</defaultcontrol>
+    <controls>
+        <!-- room + artwork -->
+        <control type="image">
+            <texture colordiffuse="FF07090C">common/white.png</texture>
+        </control>
+        <control type="image">
+            <texture background="true" colordiffuse="8CFFFFFF">$INFO[Window.Property(tikiskins.source_progress.fanart)]</texture>
+            <aspectratio>scale</aspectratio>
+            <fadetime>400</fadetime>
+            <animation effect="fade" start="0" end="100" time="600" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="zoom" start="104" end="100" time="5000" center="auto" tween="sine" easing="out">WindowOpen</animation>
+        </control>
+        <control type="image">
+            <texture>lumen/glass/vignette.png</texture>
+        </control>
+        <control type="image">
+            <top>540</top>
+            <texture colordiffuse="E607090C" flipy="true">lumen/glass/reflmask.png</texture>
+        </control>
+
+        <!-- films and episodes: logo (or title), year, status capsule -->
+        <control type="group">
+            <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.title))</visible>
+            <animation effect="fade" start="0" end="100" time="500" delay="150" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="slide" start="0,24" end="0,0" time="500" delay="150" tween="sine" easing="out">WindowOpen</animation>
+            <control type="image">
+                <centerleft>50%</centerleft><top>290</top><width>760</width><height>280</height>
+                <aspectratio aligny="bottom">keep</aspectratio>
+                <texture background="true">$INFO[Window.Property(tikiskins.source_progress.clearlogo)]</texture>
+                <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.clearlogo))</visible>
+            </control>
+            <control type="label">
+                <left>160</left><right>160</right><top>440</top><height>130</height>
+                <align>center</align><aligny>bottom</aligny>
+                <font>font_huge_bold</font>
+                <textcolor>FFFFFFFF</textcolor>
+                <label>$INFO[Window.Property(tikiskins.source_progress.title)]</label>
+                <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.clearlogo))</visible>
+            </control>
+            <control type="label">
+                <left>160</left><right>160</right><top>592</top><height>40</height>
+                <align>center</align><aligny>center</aligny>
+                <font>font_mini</font>
+                <textcolor>B3FFFFFF</textcolor>
+                <label>$INFO[Window.Property(tikiskins.source_progress.year)]</label>
+            </control>
+
+            <!-- glass status capsule -->
+            <control type="group">
+                <left>660</left><top>672</top><width>600</width><height>146</height>
+                <visible>!String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+                <control type="image">
+                    <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="20" colordiffuse="B30C0F14">common/dialog.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
+                <control type="label">
+                    <top>30</top><height>48</height>
+                    <align>center</align><aligny>center</aligny>
+                    <font>font_midi_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>Getting ready to play</label>
+                </control>
+                <control type="progress" id="5000">
+                    <left>75</left><top>98</top><width>450</width><height>8</height>
+                    <reveal>true</reveal>
+                    <texturebg border="4" colordiffuse="33FFFFFF">lumen/glass/pill.png</texturebg>
+                    <lefttexture />
+                    <midtexture border="4" colordiffuse="FFF4F6F9">lumen/glass/pill.png</midtexture>
+                    <righttexture />
+                </control>
+            </control>
+            <control type="label">
+                <left>160</left><right>160</right><top>960</top><height>36</height>
+                <align>center</align><aligny>center</aligny>
+                <font>font_tiny</font>
+                <textcolor>66FFFFFF</textcolor>
+                <label>Back to cancel</label>
+                <visible>!String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+            </control>
+        </control>
+
+        <!-- POV's own text: shown for messages (no title) and questions (buttons); kept off the film screen -->
+        <control type="group">
+            <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title)) | String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+            <control type="image">
+                <left>400</left><top>650</top><width>1120</width><height>300</height>
+                <texture border="20" colordiffuse="CC0C0F14">common/dialog.png</texture>
+                <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title))</visible>
+            </control>
+            <control type="image">
+                <left>400</left><top>650</top><width>1120</width><height>300</height>
+                <texture border="34">lumen/glass/capsule.png</texture>
+                <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title))</visible>
+            </control>
+        </control>
+        <control type="textbox" id="2000">
+            <left>460</left><top>680</top><width>1000</width><height>170</height>
+            <align>center</align>
+            <font>font_mini</font>
+            <textcolor>E6FFFFFF</textcolor>
+            <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title)) | String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+        </control>
+
+        <!-- yes / no buttons (white focus pill, like the rest of Lumen) -->
+        <control type="group">
+            <left>610</left><top>870</top><width>700</width><height>60</height>
+            <visible>String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+            <control type="button" id="10">
+                <width>340</width><height>60</height>
+                <onleft>11</onleft><onright>11</onright>
+                <label>$INFO[Window.Property(tikiskins.source_progress.true_button)]</label>
+                <font>font_midi_bold</font>
+                <align>center</align><aligny>center</aligny>
+                <textcolor>B3FFFFFF</textcolor>
+                <focusedcolor>FF0C0F14</focusedcolor>
+                <texturefocus border="30" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                <texturenofocus border="30" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+            </control>
+            <control type="button" id="11">
+                <left>360</left><width>340</width><height>60</height>
+                <onleft>10</onleft><onright>10</onright>
+                <label>$INFO[Window.Property(tikiskins.source_progress.false_button)]</label>
+                <font>font_midi_bold</font>
+                <align>center</align><aligny>center</aligny>
+                <textcolor>B3FFFFFF</textcolor>
+                <focusedcolor>FF0C0F14</focusedcolor>
+                <texturefocus border="30" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                <texturenofocus border="30" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+            </control>
+        </control>
+    </controls>
+</window>

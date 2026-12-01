@@ -6,6 +6,7 @@
         <definition>
             <include>Search_Term_DoubleEncoder</include>
             <include>Hub_Window_Background</include>
+            <include>Lumen_Search_Empty_Backdrop</include>
             <include content="Home_Control">
                 <param name="window">$PARAM[window]</param>
                 <param name="overlay">[false]</param>
@@ -51,7 +52,7 @@
 
                                 <!-- Combined -->
                                 <include condition="String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Combined)" content="Search_Widgets">
-                                    <param name="include_widget">Hub_Combined_Widget</param>
+                                    <param name="include_widget">Lumen_Search_Widget</param>
                                     <param name="include_search">skinvariables-searchwidgets-combined</param>
                                 </include>
 
@@ -108,6 +109,7 @@
 
                         <include>Search_Info_Panel</include>
                         <include>Search_No_Results</include>
+                        <include>Lumen_Search_Recent_Hint</include>
                     </control>
 
                     <include content="Hub_VertMenu" condition="Skin.HasSetting(HomeSwitcher.Vertical)">
@@ -117,6 +119,70 @@
             </control>
         </definition>
     </include>
+
+    <!-- Lumen: Hub_Combined_Widget for the search screen. Picking a film or TV show saves it to Recently searched
+         (when you've typed a search, or re-picked from the recent row), then opens it exactly as Kodi would have:
+         a TV show opens its seasons, a film its info page. -->
+    <include name="Lumen_Search_Widget">
+        <param name="target">videos</param>
+        <param name="include">List_Poster_Row</param>
+        <param name="visible">true</param>
+        <param name="allowhiddenfocus">false</param>
+        <param name="autoscroll">false</param>
+        <definition>
+            <include content="$PARAM[include]">
+                <param name="id">$PARAM[id]</param>
+                <top>510</top>
+                <bottom>-40</bottom>
+                <onup>601</onup>
+                <include content="Action_Widget_OnBack">
+                    <param name="id">$PARAM[id]</param>
+                    <param name="grouplistid">500</param>
+                    <param name="refocus">SetFocus(601)</param>
+                    <param name="enable">!Player.HasMedia</param>
+                </include>
+                <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus($PARAM[id]))</onback>
+                <onback condition="Player.HasMedia">309</onback>
+
+                <include>Hub_Grouplist_OnLeftRight</include>
+                <ondown>ActivateWindow(1180)</ondown>
+                <onfocus>SetProperty(TMDbHelper.WidgetContainer,$PARAM[id])</onfocus>
+                <onfocus>ClearProperty(Background.ShowOverlay,Home)</onfocus>
+                <onfocus>ClearProperty(HomeSwitcher.IsVisible,Home)</onfocus>
+                <onfocus>ClearProperty(InfoPanel.FullSwitch,Home)</onfocus>
+                <onclick condition="[!String.IsEmpty(Control.GetLabel(3000).index(1)) | Control.HasFocus(509)] + [String.IsEqual(ListItem.DBType,movie) | String.IsEqual(ListItem.DBType,tvshow)] + [String.Contains(ListItem.FolderPath,themoviedb.helper) | String.Contains(ListItem.FileNameAndPath,themoviedb.helper)]">RunScript(special://skin/extras/scripts/recent_search.py,addpath,$ESCINFO[ListItem.FolderPath],$ESCINFO[ListItem.FileNameAndPath])</onclick>
+                <onclick condition="ListItem.IsFolder">ActivateWindow(Videos,$ESCINFO[ListItem.FolderPath],return)</onclick>
+                <onclick condition="!ListItem.IsFolder">Action(Info)</onclick>
+                <content sortby="$PARAM[sortby]" sortorder="$PARAM[sortorder]" target="$PARAM[target]" limit="$PARAM[limit]" browse="$VAR[Defs_BrowseLimitedLists]">$PARAM[content]</content>
+                <visible allowhiddenfocus="$PARAM[allowhiddenfocus]">$PARAM[visible]</visible>
+
+                <include content="Defs_AutoScroll" condition="$PARAM[autoscroll]">
+                    <param name="condition">[!Control.HasFocus($PARAM[id]) | System.IdleTime(3)]</param>
+                </include>
+
+            </include>
+            <include content="Widget_Busy">
+                <param name="visible">Container($PARAM[id]).IsUpdating + Integer.IsEqual(Container($PARAM[id]).NumItems)</param>
+                <param name="include">$PARAM[include]</param>
+                <top>510</top>
+                <left>view_pad</left>
+                <visible>$PARAM[visible]</visible>
+            </include>
+        </definition>
+    </include>
+
+    <!-- Lumen: search is recents-only until you type - the results row stays empty for an empty box -->
+    <!-- Lumen: recent searches are kept per kind - Movies > Search shows films, TV shows > Search shows TV -->
+    <variable name="Lumen_Recent_Path">
+        <value condition="String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie)">$INFO[Skin.String(Lumen.Recent.Movie.Path)]</value>
+        <value>$INFO[Skin.String(Lumen.Recent.TV.Path)]</value>
+    </variable>
+    <expression name="Exp_Lumen_HasRecent">[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]</expression>
+
+    <variable name="Lumen_Search_Results_Path">
+        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1))">$INFO[window(home).property(tmdbhelper.userdiscover.folderpath)]$INFO[Control.GetLabel(3000).index(1),&amp;with_text_query=,]</value>
+        <value></value>
+    </variable>
 
     <variable name="Search_Label_3004_Updating">
         <value condition="Container(3004).IsUpdating"> ($LOCALIZE[31272]...)</value>
@@ -215,6 +281,7 @@
                         <include>Hub_Grouplist_OnLeftRight</include>
                         <include content="Categories_Selector_Button_Control">
                             <param name="id">3003</param>
+                            <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
                             <param name="altfocusid">3103</param>
                             <param name="hidden_button">List_ButtonMenu_Row_HiddenButton_ERow</param>
                             <param name="hidden_button_enabled">true</param>
@@ -254,6 +321,7 @@
                         <orientation>horizontal</orientation>
                         <include content="Categories_Selector_Button_Label">
                             <param name="id">3003</param>
+                            <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
                             <param name="altfocusid">3103</param>
                         </include>
                         <include content="Categories_Selector_Button_Label">
@@ -270,6 +338,63 @@
         </definition>
     </include>
 
+    <!-- Lumen: empty search box and nothing searched yet -->
+    <!-- Lumen: empty search box and no history yet - Lumen's dark room and a smoked glass search tile where the
+         artwork would be, instead of a stale poster -->
+    <include name="Lumen_Search_Empty_Backdrop">
+        <control type="group">
+            <visible>String.IsEmpty(Control.GetLabel(3000).index(1)) + !$EXP[Exp_Lumen_HasRecent]</visible>
+            <animation effect="fade" start="0" end="100" time="300" tween="sine" easing="out">Visible</animation>
+            <animation effect="fade" start="100" end="0" time="200" tween="sine" easing="in">Hidden</animation>
+            <control type="image">
+                <texture colordiffuse="FF07090C">common/white.png</texture>
+            </control>
+            <control type="image">
+                <left>860</left><top>-140</top><width>1300</width><height>900</height>
+                <texture colordiffuse="40FFFFFF">lumen/glass/glow.png</texture>
+            </control>
+            <control type="group">
+                <left>1250</left><top>170</top><width>420</width><height>420</height>
+                <control type="image">
+                    <left>-50</left><top>-30</top><right>-50</right><bottom>-70</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="20" colordiffuse="B30C0F14">common/dialog.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
+                <control type="image">
+                    <centerleft>50%</centerleft><centertop>50%</centertop><width>170</width><height>170</height>
+                    <aspectratio>keep</aspectratio>
+                    <texture colordiffuse="B3F4F6F9">special://skin/extras/icons/search.png</texture>
+                </control>
+            </control>
+        </control>
+    </include>
+
+    <include name="Lumen_Search_Recent_Hint">
+        <control type="group">
+            <top>560</top>
+            <left>view_pad</left>
+            <visible>String.IsEmpty(Control.GetLabel(3000).index(1)) + !$EXP[Exp_Lumen_HasRecent] + !$EXP[Exp_InfoDialogs]</visible>
+            <animation effect="fade" start="0" end="100" time="400" tween="cubic" easing="out">Visible</animation>
+            <control type="label">
+                <top>30</top><height>40</height>
+                <font>font_head_bold</font>
+                <textcolor>main_fg_90</textcolor>
+                <label>Search for a film or TV show</label>
+            </control>
+            <control type="label">
+                <top>80</top><height>40</height>
+                <font>font_main_plot</font>
+                <textcolor>main_fg_30</textcolor>
+                <label>Type with the remote or the letters above. What you pick will show up here next time.</label>
+            </control>
+        </control>
+    </include>
+
     <include name="Search_No_Results">
         <control type="group">
             <visible>!$EXP[Exp_InfoDialogs]</visible>
@@ -279,6 +404,7 @@
                 <left>view_pad</left>
                 <!-- <visible>[[Integer.IsEqual(Container(601).NumItems,0) + String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Combined)] | [String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard) + Integer.IsEqual(Container(602).NumItems,0)]]</visible> -->
 
+                <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
                 <visible>[Integer.IsEqual(Container(601).ListItem.Property(widget_numitems),0) + !String.Contains(Container(601).ListItem.Label2,$LOCALIZE[31272]) + String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Combined)] | [String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard) + Integer.IsEqual(Container(602).NumItems,0)]</visible>
                 <animation effect="fade" start="0" end="100" time="400" delay="0" tween="cubic" easing="out">Visible</animation>
                 <control type="label">
@@ -327,6 +453,9 @@
             <include>Info_Panel_Dimensions</include>
             <include>Home_Info_Animation</include>
             <include content="Search_Info" condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard)">
+                <param name="id">509</param>
+            </include>
+            <include content="Search_Info" condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard)">
                 <param name="id">501</param>
             </include>
             <include>skinvariables-searchwidgets-info</include>
@@ -356,9 +485,18 @@
         <param name="include_widget">Hub_Combined_Widget</param>
         <param name="include_search">skinvariables-searchwidgets-combined</param>
         <definition>
+            <!-- Lumen: Recently searched - the films and shows picked from search results (extras/scripts/recent_search.py) -->
+            <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover)">
+                <param name="id">509</param>
+                <param name="content">$VAR[Lumen_Recent_Path]</param>
+                <param name="include">$PARAM[include]</param>
+                <param name="target">videos</param>
+                <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),recent)</param>
+                <param name="allowhiddenfocus">true</param>
+            </include>
             <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover)">
                 <param name="id">501</param>
-                <param name="content">$INFO[window(home).property(tmdbhelper.userdiscover.folderpath)]$INFO[Control.GetLabel(3000).index(1),&amp;with_text_query=,]</param>
+                <param name="content">$VAR[Lumen_Search_Results_Path]</param>
                 <param name="include">$PARAM[include]</param>
                 <param name="target">videos</param>
                 <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
@@ -473,6 +611,17 @@
 
     <include name="Search_Switcher_Discover_Items">
         <item>
+            <label>Recently searched</label>
+            <label2>$INFO[Container(509).NumItems, (,)]</label2>
+            <property name="guid">recent</property>
+            <property name="widget_id">$NUMBER[509]</property>
+            <property name="show_artwork">true</property>
+            <property name="widget_numitems">$INFO[Container(509).NumItems]</property>
+            <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
+            <visible>String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
+            <visible>$EXP[Exp_Lumen_HasRecent]</visible>
+        </item>
+        <item>
             <label>$LOCALIZE[587]</label>
             <label2>$INFO[Container(501).NumItems, (,)]</label2>
             <property name="guid">discover</property>
@@ -482,6 +631,7 @@
             <onclick>RunPlugin(plugin://plugin.video.themoviedb.helper/?info=user_discover$INFO[Window(Home).Property(TMDbHelper.UserDiscover.Folderpath.ParamString),&amp;,])</onclick>
             <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
             <visible>!Container(501).IsUpdating</visible>
+            <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
         </item>
         <item>
             <label>$LOCALIZE[587]</label>
@@ -493,6 +643,7 @@
             <onclick>RunPlugin(plugin://plugin.video.themoviedb.helper/?info=user_discover$INFO[Window(Home).Property(TMDbHelper.UserDiscover.Folderpath.ParamString),&amp;,])</onclick>
             <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
             <visible>Container(501).IsUpdating</visible>
+            <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
         </item>
         <include>skinvariables-searchwidgets-combined-selector</include>
         <include content="Search_Switcher_Discover_Items_Extended">
@@ -510,6 +661,15 @@
         <include content="Search_Switcher_Discover_Items_Extended">
             <param name="id">4</param>
         </include>
+        <item>
+            <label>Clear recent searches</label>
+            <property name="guid">recent-clear</property>
+            <property name="widget_id">$NUMBER[509]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,clear)</onclick>
+            <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
+            <visible>String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
+            <visible>$EXP[Exp_Lumen_HasRecent]</visible>
+        </item>
     </include>
 
     <include name="Search_Switcher_Discover_Items_Extended">

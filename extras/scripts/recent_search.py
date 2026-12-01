@@ -1,0 +1,85 @@
+"""Lumen search history: the films and TV shows picked from search results.
+
+RunScript(special://skin/extras/scripts/recent_search.py,addpath,<path>[,<path>])  - put a title first (no repeats, newest 8);
+    the title is read from a TMDb Helper path (tmdb_type=... & tmdb_id=...)
+RunScript(special://skin/extras/scripts/recent_search.py,add,<dbtype>,<tmdb_id>)  - the same, by type and id
+RunScript(special://skin/extras/scripts/recent_search.py,clear)                    - forget them all
+
+The list lives in addon_data/skin.lumen/recent_search.json. It is published as two rows, Skin.String(Lumen.Recent.Movie.Path)
+and Skin.String(Lumen.Recent.TV.Path), so Movies > Search only shows films and TV shows > Search only shows TV. Each is
+one script.skinvariables get_filter_dir path that merges a TMDb Helper "details" item per title, so every entry has full
+artwork and opens exactly like a search result would.
+"""
+import json
+import re
+import sys
+from urllib.parse import quote_plus
+
+import xbmc
+import xbmcvfs
+
+KEEP = 16  # newest 8 or so of each kind
+FOLDER = 'special://profile/addon_data/skin.lumen/'
+FILE = FOLDER + 'recent_search.json'
+TYPES = {'movie': 'movie', 'tvshow': 'tv', 'tv': 'tv'}
+
+
+def load():
+    try:
+        with xbmcvfs.File(FILE) as f:
+            data = json.loads(f.read() or '[]')
+        return [(str(t), str(i)) for t, i in data if t in TYPES.values() and str(i).isdigit()]
+    except Exception:
+        return []
+
+
+def save(items):
+    if not xbmcvfs.exists(FOLDER):
+        xbmcvfs.mkdirs(FOLDER)
+    with xbmcvfs.File(FILE, 'w') as f:
+        f.write(json.dumps(items))
+    publish(items)
+
+
+def publish(items):
+    xbmc.executebuiltin('Skin.Reset(Lumen.Recent.Path)')  # the old single row (before films and TV were split)
+    for kind, name in (('movie', 'Movie'), ('tv', 'TV')):
+        ids = [i for i in items if i[0] == kind]
+        if not ids:
+            xbmc.executebuiltin('Skin.Reset(Lumen.Recent.%s.Path)' % name)
+            continue
+        paths = ['plugin://plugin.video.themoviedb.helper/?info=details&tmdb_type=%s&tmdb_id=%s' % i for i in ids]
+        path = 'plugin://script.skinvariables/?info=get_filter_dir&&' + '&&'.join(quote_plus(p) for p in paths)
+        xbmc.executebuiltin('Skin.SetString(Lumen.Recent.%s.Path,"%s")' % (name, path))
+
+
+def from_paths(paths):
+    for path in paths:
+        kind = re.search(r'tmdb_type=(movie|tv)', path or '')
+        tmdb_id = re.search(r'tmdb_id=(\d+)', path or '')
+        if kind and tmdb_id:
+            return kind.group(1), tmdb_id.group(1)
+    return None, None
+
+
+def main(args):
+    action = args[0] if args else ''
+    if action == 'addpath':
+        kind, tmdb_id = from_paths(args[1:])
+        if kind:
+            args = ['add', kind, tmdb_id]
+            action = 'add'
+    if action == 'add' and len(args) >= 3:
+        kind, tmdb_id = TYPES.get(args[1]), args[2].strip()
+        if not kind or not tmdb_id.isdigit():
+            return
+        items = [i for i in load() if i != (kind, tmdb_id)]
+        save([(kind, tmdb_id)] + items[:KEEP - 1])
+    elif action == 'clear':
+        save([])
+    elif action == 'refresh':
+        publish(load())
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

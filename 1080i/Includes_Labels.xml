@@ -1186,6 +1186,8 @@
 
         <!-- Category Labels -->
         <value condition="Window.IsMedia + !String.IsEmpty(Container.PluginCategory)">$INFO[Container.PluginCategory]</value>
+        <!-- Lumen: not the add-on's own name while a TMDb Helper page is still loading -->
+        <value condition="Window.IsMedia + String.IsEqual(Container.FolderName,TMDb Helper)"></value>
         <value condition="Window.IsMedia + !String.IsEmpty(Container.FolderName)">$INFO[Container.FolderName]</value>
         <value condition="Window.IsMedia + !String.IsEmpty(Container.PluginName)">$LOCALIZE[24000]</value>
         <value condition="Window.IsVisible(MyPVRGuide.xml)">$INFO[Container(11).ListItem.Label]</value>
@@ -1201,6 +1203,7 @@
 
     <variable name="Label_Section_Name">
         <value condition="!String.IsEmpty(Container.PluginCategory)">$INFO[Container.PluginCategory]</value>
+        <value condition="String.IsEqual(Container.FolderName,TMDb Helper)"></value>
         <value condition="!String.IsEmpty(Container.FolderName)">$INFO[Container.FolderName]</value>
         <value condition="!String.IsEmpty(System.CurrentWindow)">$INFO[System.CurrentWindow]</value>
         <value>$LOCALIZE[231]</value>

@@ -45,8 +45,37 @@
         <value>478A9BB5</value>
     </variable>
 
+    <include name="Lumen_Sub_Pill">
+        <width>auto</width>
+        <height>48</height>
+        <textoffsetx>28</textoffsetx>
+        <aligny>center</aligny>
+        <font>font_midi_bold</font>
+        <textcolor>80FFFFFF</textcolor>
+        <focusedcolor>FF0C0F14</focusedcolor>
+        <texturefocus colordiffuse="FFF4F6F9" border="24">lumen/glass/pill.png</texturefocus>
+        <texturenofocus />
+    </include>
+
     <variable name="Lumen_Glass_Desc_Line">
-        <value condition="String.IsEqual(Window(Home).Property(Lumen.Sub),library)">$INFO[Container(9200).ListItem.Property(desc)]</value>
+        <value condition="Control.HasFocus(9201)">Movies in your own library</value>
+        <value condition="Control.HasFocus(9202)">TV shows in your own library</value>
+        <value condition="Control.HasFocus(9203)">Your music, by artist</value>
+        <value condition="Control.HasFocus(9211)">Find any movie by title</value>
+        <value condition="Control.HasFocus(9212)">What everyone's watching right now</value>
+        <value condition="Control.HasFocus(9213)">Popular right now on TMDb</value>
+        <value condition="Control.HasFocus(9214)">Recently out to stream or rent</value>
+        <value condition="Control.HasFocus(9215)">Browse by genre</value>
+        <value condition="Control.HasFocus(9216)">Pick up where you left off</value>
+        <value condition="Control.HasFocus(9217)">Everything in POV's Movies menu</value>
+        <value condition="Control.HasFocus(9221)">Find any TV show by title</value>
+        <value condition="Control.HasFocus(9222)">The next episode of each show you're watching</value>
+        <value condition="Control.HasFocus(9223)">What everyone's watching right now</value>
+        <value condition="Control.HasFocus(9224)">Popular right now on TMDb</value>
+        <value condition="Control.HasFocus(9225)">Browse by genre</value>
+        <value condition="Control.HasFocus(9226)">Shows you're part-way through</value>
+        <value condition="Control.HasFocus(9227)">Everything in POV's TV shows menu</value>
+        <value condition="!String.IsEmpty(Window(Home).Property(Lumen.Sub))"></value>
         <value>$INFO[Container(9100).ListItem.Property(desc)]</value>
     </variable>
 
@@ -110,7 +139,9 @@
         </item>
         <item>
             <label>Movies</label>
-            <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32028&amp;iconImage=movies.png&amp;mode=navigator.main&amp;action=MovieList)</onclick>
+            <onclick>SetProperty(Lumen.Sub,movies,Home)</onclick>
+            <onclick>SetFocus(9210)</onclick>
+            <onclick>SetFocus(9211)</onclick>
             <property name="id">movies</property>
             <property name="art">special://profile/htpc-art/movies-2026.png</property>
             <property name="desc">Search, trending and new releases</property>
@@ -118,7 +149,9 @@
         </item>
         <item>
             <label>TV shows</label>
-            <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32029&amp;iconImage=tv.png&amp;mode=navigator.main&amp;action=TVShowList)</onclick>
+            <onclick>SetProperty(Lumen.Sub,tvshows,Home)</onclick>
+            <onclick>SetFocus(9220)</onclick>
+            <onclick>SetFocus(9221)</onclick>
             <property name="id">tvshows</property>
             <property name="art">special://profile/htpc-art/tvshows-2026.png</property>
             <property name="desc">Next episodes, trending and new seasons</property>
@@ -144,6 +177,7 @@
             <label>Library</label>
             <onclick>SetProperty(Lumen.Sub,library,Home)</onclick>
             <onclick>SetFocus(9200)</onclick>
+            <onclick>SetFocus(9201)</onclick>
             <property name="id">library</property>
             <property name="art">special://profile/htpc-art/library-2026.png</property>
             <property name="desc">Your own movies, TV shows and music</property>
@@ -374,11 +408,13 @@
                 <animation effect="fade" start="0" end="100" time="360" tween="sine" easing="inout" condition="Container(9100).OnNext | Container(9100).OnPrevious" reversible="false">Conditional</animation>
             </control>
 
-            <!-- Library sub-menu: takes the name row's place under the carousel; Back, up or down return to the menu -->
-            <control type="list" id="9200">
-                <left>510</left><top>795</top><width>900</width><height>48</height>
+            <!-- Library / Movies / TV shows sub-menus: a centred row of pills in the name row's place; Back, up or down return to the menu.
+                 One grouplist per sub-menu so SetFocus works while the row is still fading in (allowhiddenfocus). -->
+            <control type="grouplist" id="9200">
+                <left>60</left><top>795</top><width>1800</width><height>48</height>
                 <orientation>horizontal</orientation>
-                <scrolltime tween="sine" easing="inout">300</scrolltime>
+                <align>center</align>
+                <itemgap>10</itemgap>
                 <visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(Lumen.Sub),library)</visible>
                 <animation effect="fade" start="0" end="100" time="320" delay="100" tween="sine" easing="out">Visible</animation>
                 <animation effect="slide" start="0,14" end="0,0" time="320" delay="100" tween="sine" easing="out">Visible</animation>
@@ -389,49 +425,140 @@
                 <onup>SetFocus(9100)</onup>
                 <ondown>ClearProperty(Lumen.Sub,Home)</ondown>
                 <ondown>SetFocus(9100)</ondown>
-                <content>
-                    <item>
-                        <label>My movies</label>
-                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
-                        <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
-                        <property name="desc">Movies in your own library</property>
-                    </item>
-                    <item>
-                        <label>My TV shows</label>
-                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
-                        <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
-                        <property name="desc">TV shows in your own library</property>
-                    </item>
-                    <item>
-                        <label>Music</label>
-                        <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
-                        <onclick>ActivateWindow(Music,library://music/artists.xml/,return)</onclick>
-                        <property name="desc">Your music, by artist</property>
-                    </item>
-                </content>
-                <itemlayout width="300" height="48">
-                    <control type="label">
-                        <width>300</width><height>48</height>
-                        <align>center</align><aligny>center</aligny>
-                        <font>font_midi</font>
-                        <textcolor>99FFFFFF</textcolor>
-                        <label>$INFO[ListItem.Label]</label>
-                    </control>
-                </itemlayout>
-                <focusedlayout width="300" height="48">
-                    <control type="image">
-                        <left>22</left><width>256</width><height>48</height>
-                        <texture colordiffuse="FFF4F6F9" border="24">lumen/glass/pill.png</texture>
-                        <animation effect="zoom" start="92" end="100" center="auto" time="220" tween="sine" easing="out">Focus</animation>
-                    </control>
-                    <control type="label">
-                        <width>300</width><height>48</height>
-                        <align>center</align><aligny>center</aligny>
-                        <font>font_midi_bold</font>
-                        <textcolor>FF0C0F14</textcolor>
-                        <label>$INFO[ListItem.Label]</label>
-                    </control>
-                </focusedlayout>
+                <control type="button" id="9201">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>My movies</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+                </control>
+                <control type="button" id="9202">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>My TV shows</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+                </control>
+                <control type="button" id="9203">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Music</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Music,library://music/artists.xml/,return)</onclick>
+                </control>
+            </control>
+            <control type="grouplist" id="9210">
+                <left>60</left><top>795</top><width>1800</width><height>48</height>
+                <orientation>horizontal</orientation>
+                <align>center</align>
+                <itemgap>10</itemgap>
+                <visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(Lumen.Sub),movies)</visible>
+                <animation effect="fade" start="0" end="100" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="slide" start="0,14" end="0,0" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="220" tween="sine" easing="in">Hidden</animation>
+                <onback>ClearProperty(Lumen.Sub,Home)</onback>
+                <onback>SetFocus(9100)</onback>
+                <onup>ClearProperty(Lumen.Sub,Home)</onup>
+                <onup>SetFocus(9100)</onup>
+                <ondown>ClearProperty(Lumen.Sub,Home)</ondown>
+                <ondown>SetFocus(9100)</ondown>
+                <control type="button" id="9211">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Search</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=Search&amp;iconImage=search_movie.png&amp;mode=search_history&amp;action=movie",return)</onclick>
+                </control>
+                <control type="button" id="9212">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Trending</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32458&amp;iconImage=trending.png&amp;mode=build_movie_list&amp;action=trakt_movies_trending",return)</onclick>
+                </control>
+                <control type="button" id="9213">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Popular</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32459&amp;iconImage=popular.png&amp;mode=build_movie_list&amp;action=tmdb_movies_popular",return)</onclick>
+                </control>
+                <control type="button" id="9214">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>New releases</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32461&amp;iconImage=dvd.png&amp;mode=build_movie_list&amp;action=tmdb_movies_latest_releases",return)</onclick>
+                </control>
+                <control type="button" id="9215">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Genres</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32470&amp;iconImage=genres.png&amp;mode=navigator.genres&amp;menu_type=movie",return)</onclick>
+                </control>
+                <control type="button" id="9216">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>In progress</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32476&amp;iconImage=player.png&amp;mode=build_movie_list&amp;action=in_progress_movies",return)</onclick>
+                </control>
+                <control type="button" id="9217">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>More</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32028&amp;iconImage=movies.png&amp;mode=navigator.main&amp;action=MovieList)</onclick>
+                </control>
+            </control>
+            <control type="grouplist" id="9220">
+                <left>60</left><top>795</top><width>1800</width><height>48</height>
+                <orientation>horizontal</orientation>
+                <align>center</align>
+                <itemgap>10</itemgap>
+                <visible allowhiddenfocus="true">String.IsEqual(Window(Home).Property(Lumen.Sub),tvshows)</visible>
+                <animation effect="fade" start="0" end="100" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="slide" start="0,14" end="0,0" time="320" delay="100" tween="sine" easing="out">Visible</animation>
+                <animation effect="fade" start="100" end="0" time="220" tween="sine" easing="in">Hidden</animation>
+                <onback>ClearProperty(Lumen.Sub,Home)</onback>
+                <onback>SetFocus(9100)</onback>
+                <onup>ClearProperty(Lumen.Sub,Home)</onup>
+                <onup>SetFocus(9100)</onup>
+                <ondown>ClearProperty(Lumen.Sub,Home)</ondown>
+                <ondown>SetFocus(9100)</ondown>
+                <control type="button" id="9221">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Search</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=Search&amp;iconImage=search_tv.png&amp;mode=search_history&amp;action=tvshow",return)</onclick>
+                </control>
+                <control type="button" id="9222">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Next episodes</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32483&amp;iconImage=next_episodes.png&amp;mode=build_next_episode",return)</onclick>
+                </control>
+                <control type="button" id="9223">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Trending</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32458&amp;iconImage=trending.png&amp;mode=build_tvshow_list&amp;action=trakt_tv_trending",return)</onclick>
+                </control>
+                <control type="button" id="9224">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Popular</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32459&amp;iconImage=popular.png&amp;mode=build_tvshow_list&amp;action=tmdb_tv_popular",return)</onclick>
+                </control>
+                <control type="button" id="9225">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>Genres</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32470&amp;iconImage=genres.png&amp;mode=navigator.genres&amp;menu_type=tvshow",return)</onclick>
+                </control>
+                <control type="button" id="9226">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>In progress</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32481&amp;iconImage=in_progress_tvshow.png&amp;mode=build_tvshow_list&amp;action=in_progress_tvshows",return)</onclick>
+                </control>
+                <control type="button" id="9227">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>More</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32029&amp;iconImage=tv.png&amp;mode=navigator.main&amp;action=TVShowList)</onclick>
+                </control>
             </control>
 
             <include>Lumen_Glass_Corner</include>

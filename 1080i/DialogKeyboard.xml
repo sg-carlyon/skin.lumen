@@ -3,6 +3,10 @@
 
     <defaultcontrol always="true">300</defaultcontrol>
 
+    <!-- Lumen: on the search screen, Enter on a search box that already has text (typed on a real keyboard)
+         goes to the results instead of opening this keyboard; an empty box still opens it -->
+    <onload condition="Window.IsVisible(1105)">RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/lumen-search-enter.json,use_rules=True)</onload>
+
     <controls>
         <include>DialogKeyboard</include>
     </controls>

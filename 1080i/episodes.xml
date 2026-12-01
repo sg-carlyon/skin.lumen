@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen: POV's in-playback prompts (POV looks in the current skin first for episodes.xml).
+     One smoked glass capsule in the bottom-right corner, with Lumen's white focus pill:
+       skip_intro - "Skip the intro?"   11 Skip intro / 10 Not now
+       confirm    - "Still watching?"   11 Keep watching / 10 Stop
+       next_ep    - Up next card        11 Play now / 10 Hide / 12 Cancel
+     Control ids POV uses: 10 / 11 / 12 buttons, 5000 countdown bar. -->
+<window>
+    <defaultcontrol always="true">11</defaultcontrol>
+    <controls>
+        <control type="group">
+            <animation effect="fade" start="0" end="100" time="300" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="slide" start="0,30" end="0,0" time="350" tween="sine" easing="out">WindowOpen</animation>
+            <animation effect="fade" start="100" end="0" time="220" tween="sine" easing="in">WindowClose</animation>
+
+            <!-- skip intro / still watching: compact capsule -->
+            <control type="group">
+                <left>1388</left><top>820</top><width>452</width><height>150</height>
+                <visible>!String.IsEqual(Window.Property(tikiskins.nextep_function),next_ep)</visible>
+                <control type="image">
+                    <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="20" colordiffuse="C70C0F14">common/dialog.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
+                <control type="label">
+                    <left>28</left><top>18</top><width>396</width><height>44</height>
+                    <aligny>center</aligny>
+                    <font>font_midi_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>Skip the intro?</label>
+                    <visible>String.IsEqual(Window.Property(tikiskins.nextep_function),skip_intro)</visible>
+                </control>
+                <control type="label">
+                    <left>28</left><top>18</top><width>396</width><height>44</height>
+                    <aligny>center</aligny>
+                    <font>font_midi_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>Still watching?</label>
+                    <visible>!String.IsEqual(Window.Property(tikiskins.nextep_function),skip_intro)</visible>
+                </control>
+                <control type="grouplist">
+                    <left>28</left><top>70</top><width>410</width><height>46</height>
+                    <orientation>horizontal</orientation>
+                    <itemgap>10</itemgap>
+                    <onup>noop</onup><ondown>noop</ondown>
+                    <control type="button" id="11">
+                        <width>auto</width><height>46</height>
+                        <textoffsetx>26</textoffsetx>
+                        <aligny>center</aligny>
+                        <font>font_mini_bold</font>
+                        <textcolor>B3FFFFFF</textcolor>
+                        <focusedcolor>FF0C0F14</focusedcolor>
+                        <texturefocus border="23" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                        <texturenofocus border="23" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+                        <label>$VAR[Lumen_Prompt_Yes]</label>
+                    </control>
+                    <control type="button" id="10">
+                        <width>auto</width><height>46</height>
+                        <textoffsetx>26</textoffsetx>
+                        <aligny>center</aligny>
+                        <font>font_mini_bold</font>
+                        <textcolor>B3FFFFFF</textcolor>
+                        <focusedcolor>FF0C0F14</focusedcolor>
+                        <texturefocus border="23" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                        <texturenofocus border="23" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+                        <label>$VAR[Lumen_Prompt_No]</label>
+                    </control>
+                </control>
+            </control>
+
+            <!-- up next: wider capsule with the episode's artwork -->
+            <control type="group">
+                <left>1080</left><top>760</top><width>760</width><height>210</height>
+                <visible>String.IsEqual(Window.Property(tikiskins.nextep_function),next_ep)</visible>
+                <control type="image">
+                    <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="20" colordiffuse="C70C0F14">common/dialog.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
+                <control type="image">
+                    <left>24</left><top>24</top><width>288</width><height>162</height>
+                    <aspectratio>scale</aspectratio>
+                    <texture background="true">$INFO[Window.Property(tikiskins.fanart)]</texture>
+                    <visible>!String.IsEmpty(Window.Property(tikiskins.fanart))</visible>
+                </control>
+                <control type="image">
+                    <left>24</left><top>24</top><width>288</width><height>162</height>
+                    <aspectratio>keep</aspectratio>
+                    <texture background="true">$INFO[Window.Property(tikiskins.poster)]</texture>
+                    <visible>String.IsEmpty(Window.Property(tikiskins.fanart))</visible>
+                </control>
+                <control type="label">
+                    <left>336</left><top>24</top><width>400</width><height>28</height>
+                    <font>font_tiny</font>
+                    <textcolor>9EFFFFFF</textcolor>
+                    <label>Up next in [B]$INFO[Player.TimeRemaining(mm:ss)][/B]</label>
+                </control>
+                <control type="label">
+                    <left>336</left><top>54</top><width>400</width><height>40</height>
+                    <font>font_mini_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <scroll>true</scroll>
+                    <label>$INFO[Window.Property(tikiskins.title)]</label>
+                </control>
+                <control type="grouplist">
+                    <left>336</left><top>130</top><width>420</width><height>46</height>
+                    <orientation>horizontal</orientation>
+                    <itemgap>8</itemgap>
+                    <onup>noop</onup><ondown>noop</ondown>
+                    <control type="button" id="11">
+                        <width>auto</width><height>46</height>
+                        <textoffsetx>22</textoffsetx>
+                        <aligny>center</aligny>
+                        <font>font_mini_bold</font>
+                        <textcolor>B3FFFFFF</textcolor>
+                        <focusedcolor>FF0C0F14</focusedcolor>
+                        <texturefocus border="23" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                        <texturenofocus border="23" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+                        <label>Play now</label>
+                    </control>
+                    <control type="button" id="10">
+                        <width>auto</width><height>46</height>
+                        <textoffsetx>22</textoffsetx>
+                        <aligny>center</aligny>
+                        <font>font_mini_bold</font>
+                        <textcolor>B3FFFFFF</textcolor>
+                        <focusedcolor>FF0C0F14</focusedcolor>
+                        <texturefocus border="23" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                        <texturenofocus border="23" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+                        <label>Hide</label>
+                    </control>
+                    <control type="button" id="12">
+                        <width>auto</width><height>46</height>
+                        <textoffsetx>22</textoffsetx>
+                        <aligny>center</aligny>
+                        <font>font_mini_bold</font>
+                        <textcolor>B3FFFFFF</textcolor>
+                        <focusedcolor>FF0C0F14</focusedcolor>
+                        <texturefocus border="23" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+                        <texturenofocus border="23" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+                        <label>Cancel</label>
+                    </control>
+                </control>
+            </control>
+
+            <!-- countdown: a slim white line along the bottom of whichever capsule is showing -->
+            <control type="progress" id="5000">
+                <left>1416</left><top>947</top><width>396</width><height>3</height>
+                <reveal>true</reveal>
+                <texturebg colordiffuse="26FFFFFF">common/white.png</texturebg>
+                <lefttexture />
+                <midtexture colordiffuse="CCF4F6F9">common/white.png</midtexture>
+                <righttexture />
+            </control>
+        </control>
+    </controls>
+</window>

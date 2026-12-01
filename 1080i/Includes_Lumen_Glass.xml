@@ -127,6 +127,20 @@
         <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=episode&amp;tmdb_id=$VAR[Lumen_ShowTmdbId]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]</value>
     </variable>
 
+    <!-- weather capsule lines. The BOM drops today's low once the morning has passed; OzWeather leaves Daily.1.LowTemperature
+         empty then, but Day0.LowTemp turns that into "0". So read the Daily.* values, and after this morning show tonight's low ("Night")
+         (the BOM files it as tomorrow's low). Day0 / Day1 stay as the fallback for other weather add-ons. -->
+    <variable name="Lumen_Weather_Today">
+        <value condition="!String.IsEmpty(Window(Weather).Property(Daily.1.LowTemperature))">Today $INFO[Window(Weather).Property(Daily.1.HighTemperature),,° / ]$INFO[Window(Weather).Property(Daily.1.LowTemperature)]°</value>
+        <value condition="!String.IsEmpty(Window(Weather).Property(Daily.1.ShortDate)) + !String.IsEmpty(Window(Weather).Property(Daily.2.LowTemperature))">Today $INFO[Window(Weather).Property(Daily.1.HighTemperature),,° · ]Night $INFO[Window(Weather).Property(Daily.2.LowTemperature)]°</value>
+        <value condition="!String.IsEmpty(Window(Weather).Property(Daily.1.ShortDate))">Today $INFO[Window(Weather).Property(Daily.1.HighTemperature),,°]</value>
+        <value>Today $INFO[Window(Weather).Property(Day0.HighTemp)]° / $INFO[Window(Weather).Property(Day0.LowTemp)]°</value>
+    </variable>
+    <variable name="Lumen_Weather_Tomorrow">
+        <value condition="!String.IsEmpty(Window(Weather).Property(Daily.2.ShortDate))">Tomorrow $INFO[Window(Weather).Property(Daily.2.HighTemperature),,°]$INFO[Window(Weather).Property(Daily.2.LowTemperature), / ,°]</value>
+        <value>Tomorrow $INFO[Window(Weather).Property(Day1.HighTemp)]° / $INFO[Window(Weather).Property(Day1.LowTemp)]°</value>
+    </variable>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>
@@ -690,7 +704,7 @@
                 <control type="label">
                     <left>1320</left><top>116</top><width>240</width><height>26</height>
                     <font>font_tiny</font><textcolor>9EFFFFFF</textcolor>
-                    <label>Today $INFO[Window(Weather).Property(Day0.HighTemp)]° / $INFO[Window(Weather).Property(Day0.LowTemp)]°</label>
+                    <label>$VAR[Lumen_Weather_Today]</label>
                 </control>
                 <control type="grouplist">
                     <left>1320</left><top>142</top><width>250</width><height>26</height>
@@ -699,7 +713,7 @@
                     <control type="label">
                         <width>auto</width><height>26</height>
                         <font>font_tiny</font><textcolor>73FFFFFF</textcolor>
-                        <label>Tomorrow $INFO[Window(Weather).Property(Day1.HighTemp)]° / $INFO[Window(Weather).Property(Day1.LowTemp)]°</label>
+                        <label>$VAR[Lumen_Weather_Tomorrow]</label>
                     </control>
                     <control type="image">
                         <top>2</top><width>22</width><height>22</height>

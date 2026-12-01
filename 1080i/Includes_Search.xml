@@ -34,7 +34,7 @@
                                     <include>Search_Bar_Defs</include>
                                     <include>Search_Bar_Edit</include>
                                     <include>Search_Bar_Icon</include>
-                                    <include>Search_Bar_Keys</include>
+                                    <!-- Lumen: no A-Z letters - type with the remote's keyboard -->
                                 </control>
                                 <include condition="!Skin.HasSetting(HomeSwitcher.Vertical)">Home_Switcher_Right_Buttons</include>
                             </control>
@@ -285,8 +285,8 @@
                             <param name="altfocusid">3103</param>
                             <param name="hidden_button">List_ButtonMenu_Row_HiddenButton_ERow</param>
                             <param name="hidden_button_enabled">true</param>
-                            <onup>301</onup>
-                            <onback condition="!Player.HasMedia">301</onback>
+                            <onup>3000</onup>
+                            <onback condition="!Player.HasMedia">3000</onback>
                             <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus(601))</onback>
                             <onback condition="Player.HasMedia">309</onback>
                             <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
@@ -302,8 +302,8 @@
                             <param name="hidden_button_enabled">true</param>
                             <param name="onclick_condition">!String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
                             <onclick condition="String.IsEqual(Container(601).ListItem.Property(guid),discover)">RunPlugin(plugin://plugin.video.themoviedb.helper/?info=user_discover$INFO[Window(Home).Property(TMDbHelper.UserDiscover.Folderpath.ParamString),&amp;,])</onclick>
-                            <onup>301</onup>
-                            <onback condition="!Player.HasMedia">301</onback>
+                            <onup>3000</onup>
+                            <onback condition="!Player.HasMedia">3000</onback>
                             <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus(601))</onback>
                             <onback condition="Player.HasMedia">309</onback>
                             <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
@@ -390,7 +390,7 @@
                 <top>80</top><height>40</height>
                 <font>font_main_plot</font>
                 <textcolor>main_fg_30</textcolor>
-                <label>Type with the remote or the letters above. What you pick will show up here next time.</label>
+                <label>Type with the remote's keyboard. What you pick will show up here next time.</label>
             </control>
         </control>
     </include>
@@ -431,8 +431,9 @@
     <include name="Search_Info">
         <include content="Info_Panel" condition="!String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Wall)">
             <param name="visible">[!$EXP[Exp_InfoDialogs] + Integer.IsEqual(Window.Property(TMDBHelper.WidgetContainer),$PARAM[id])]</param>
-            <param name="visible_line">true</param>
-            <param name="visible_plot">true</param>
+            <!-- Lumen: the details line and plot come from Lumen_Search_About instead (recent items carry no details) -->
+            <param name="visible_line">false</param>
+            <param name="visible_plot">false</param>
             <param name="visible_meta">true</param>
             <param name="include_title">true</param>
             <param name="container">Container($PARAM[id]).</param>
@@ -447,6 +448,36 @@
         </include>
     </include>
 
+    <!-- Lumen: a quick "about" for the highlighted film / show on the search screen. TMDb Helper looks up the highlighted
+         item in the background (Window(Home).Property(TMDbHelper.ListItem.*)); the item's own details are the fallback. -->
+    <include name="Lumen_Search_About">
+        <control type="group">
+            <visible>!$EXP[Exp_InfoDialogs] + [Control.HasFocus(509) | Control.HasFocus(501)]</visible>
+            <animation effect="fade" start="0" end="100" time="250" tween="sine" easing="out">Visible</animation>
+            <control type="label">
+                <left>0</left><top>204</top><width>900</width><height>40</height>
+                <font>font_main_bold</font>
+                <textcolor>E6FFFFFF</textcolor>
+                <label>$VAR[Lumen_Search_About_Meta]</label>
+            </control>
+            <control type="textbox">
+                <left>0</left><top>248</top><width>860</width><height>120</height>
+                <font>font_main_plot</font>
+                <textcolor>B3FFFFFF</textcolor>
+                <autoscroll delay="6000" time="3000" repeat="8000">true</autoscroll>
+                <label>$VAR[Lumen_Search_About_Plot]</label>
+            </control>
+        </control>
+    </include>
+    <variable name="Lumen_Search_About_Meta">
+        <value condition="!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Year)) | !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Genre))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Year)]$INFO[Window(Home).Property(TMDbHelper.ListItem.Genre),  ·  ,]$INFO[Window(Home).Property(TMDbHelper.ListItem.Rating),  ·  ★ ,]</value>
+        <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,  ·  ,]$INFO[ListItem.Rating,  ·  ★ ,]</value>
+    </variable>
+    <variable name="Lumen_Search_About_Plot">
+        <value condition="!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Plot))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Plot)]</value>
+        <value>$INFO[ListItem.Plot]</value>
+    </variable>
+
     <include name="Search_Info_Panel">
         <control type="group">
             <visible>!$EXP[Exp_Hubs_Searchbar_IsVisible]</visible>
@@ -459,6 +490,7 @@
                 <param name="id">501</param>
             </include>
             <include>skinvariables-searchwidgets-info</include>
+            <include>Lumen_Search_About</include>
 
             <include content="Search_Info" condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard)">
                 <param name="id">550</param>
@@ -896,7 +928,8 @@
             <onleft condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$INFO[Container(399).ListItem(-1).Property(action)]</onleft>
             <onright condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$INFO[Container(399).ListItem(1).Property(action)]</onright>
 
-            <ondown>3002</ondown>
+            <!-- Lumen: Down goes straight to the row on screen (Recently searched, or the results while typing) -->
+            <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
 
             <texturefocus />
             <texturenofocus />

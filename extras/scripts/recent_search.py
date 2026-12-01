@@ -5,9 +5,10 @@ RunScript(special://skin/extras/scripts/recent_search.py,addpath,<path>[,<path>]
 RunScript(special://skin/extras/scripts/recent_search.py,add,<dbtype>,<tmdb_id>)  - the same, by type and id
 RunScript(special://skin/extras/scripts/recent_search.py,clear)                    - forget them all
 
-The list lives in addon_data/skin.lumen/recent_search.json. The search screen's "Recently searched" row reads
-Skin.String(Lumen.Recent.Path): one script.skinvariables get_filter_dir path that merges a TMDb Helper "details" item per
-title, so each entry has full artwork and opens exactly like a search result would.
+The list lives in addon_data/skin.lumen/recent_search.json. It is published as two rows, Skin.String(Lumen.Recent.Movie.Path)
+and Skin.String(Lumen.Recent.TV.Path), so Movies > Search only shows films and TV shows > Search only shows TV. Each is
+one script.skinvariables get_filter_dir path that merges a TMDb Helper "details" item per title, so every entry has full
+artwork and opens exactly like a search result would.
 """
 import json
 import re
@@ -17,7 +18,7 @@ from urllib.parse import quote_plus
 import xbmc
 import xbmcvfs
 
-KEEP = 8
+KEEP = 16  # newest 8 or so of each kind
 FOLDER = 'special://profile/addon_data/skin.lumen/'
 FILE = FOLDER + 'recent_search.json'
 TYPES = {'movie': 'movie', 'tvshow': 'tv', 'tv': 'tv'}
@@ -41,12 +42,15 @@ def save(items):
 
 
 def publish(items):
-    if not items:
-        xbmc.executebuiltin('Skin.Reset(Lumen.Recent.Path)')
-        return
-    paths = ['plugin://plugin.video.themoviedb.helper/?info=details&tmdb_type=%s&tmdb_id=%s' % i for i in items]
-    path = 'plugin://script.skinvariables/?info=get_filter_dir&&' + '&&'.join(quote_plus(p) for p in paths)
-    xbmc.executebuiltin('Skin.SetString(Lumen.Recent.Path,"%s")' % path)
+    xbmc.executebuiltin('Skin.Reset(Lumen.Recent.Path)')  # the old single row (before films and TV were split)
+    for kind, name in (('movie', 'Movie'), ('tv', 'TV')):
+        ids = [i for i in items if i[0] == kind]
+        if not ids:
+            xbmc.executebuiltin('Skin.Reset(Lumen.Recent.%s.Path)' % name)
+            continue
+        paths = ['plugin://plugin.video.themoviedb.helper/?info=details&tmdb_type=%s&tmdb_id=%s' % i for i in ids]
+        path = 'plugin://script.skinvariables/?info=get_filter_dir&&' + '&&'.join(quote_plus(p) for p in paths)
+        xbmc.executebuiltin('Skin.SetString(Lumen.Recent.%s.Path,"%s")' % (name, path))
 
 
 def from_paths(paths):

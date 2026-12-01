@@ -39,7 +39,7 @@
     <timer>
         <name>lumen_search_bg_none</name>
         <description>Empty box and no history yet: no background artwork (not stale results).</description>
-        <start reset="true">Window.IsActive(1105) + String.IsEmpty(Control.GetLabel(3000).index(1)) + String.IsEmpty(Skin.String(Lumen.Recent.Path)) + !Integer.IsEqual(Window(1105).Property(TMDbHelper.WidgetContainer),1)</start>
+        <start reset="true">Window.IsActive(1105) + String.IsEmpty(Control.GetLabel(3000).index(1)) + ![[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]] + !Integer.IsEqual(Window(1105).Property(TMDbHelper.WidgetContainer),1)</start>
         <stop>Integer.IsEqual(Window(1105).Property(TMDbHelper.WidgetContainer),1) | !Window.IsActive(1105)</stop>
         <onstart>SetProperty(TMDbHelper.WidgetContainer,1,1105)</onstart>
     </timer>

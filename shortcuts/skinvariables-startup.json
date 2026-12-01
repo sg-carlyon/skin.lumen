@@ -21,7 +21,6 @@
             "rules": [
                 "String.IsEmpty(Window(Home).Property(ReloadDone))"],
             "value": [
-                "SetProperty(SplashIsVisible,True,1198)",
                 "AlarmClock(SplashTimeOut,noop,00:59,silent)",
                 "SetProperty(InitStatus,{LocalizeInit},1198)",
                 [{
@@ -169,7 +168,7 @@
         "sleep=1.0",
         {
             "rules": [
-                "!Skin.HasSetting(Startup.DisableWaitForLoad)",
+                "Skin.HasSetting(Lumen.WaitForLiveTV)",
                 "System.HasAlarm(SplashTimeOut)",
                 "System.HasPVRAddon",
                 "!PVR.HasTVChannels",
@@ -181,7 +180,7 @@
             ]
         },
         {
-            "rules": ["!Window.IsVisible(LoginScreen.xml)"],
+            "rules": ["!Window.IsVisible(LoginScreen.xml)", "Window.IsVisible(Startup.xml)"],
             "value": "{ReplaceWindowCommand}"
         }
     ]

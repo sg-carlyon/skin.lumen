@@ -110,7 +110,7 @@
         </item>
         <item>
             <label>Movies</label>
-            <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32028&amp;iconImage=movies.png&amp;mode=navigator.main&amp;action=MovieList",return)</onclick>
+            <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32028&amp;iconImage=movies.png&amp;mode=navigator.main&amp;action=MovieList)</onclick>
             <property name="id">movies</property>
             <property name="art">special://profile/htpc-art/movies-2026.png</property>
             <property name="desc">Search, trending and new releases</property>
@@ -118,7 +118,7 @@
         </item>
         <item>
             <label>TV shows</label>
-            <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=32029&amp;iconImage=tv.png&amp;mode=navigator.main&amp;action=TVShowList",return)</onclick>
+            <onclick>RunScript(special://skin/extras/scripts/open_list.py,plugin://plugin.video.pov/?name=32029&amp;iconImage=tv.png&amp;mode=navigator.main&amp;action=TVShowList)</onclick>
             <property name="id">tvshows</property>
             <property name="art">special://profile/htpc-art/tvshows-2026.png</property>
             <property name="desc">Next episodes, trending and new seasons</property>
@@ -151,7 +151,7 @@
         </item>
         <item>
             <label>Favourites</label>
-            <onclick>ActivateWindow(Favourites)</onclick>
+            <onclick>ActivateWindow(1160)</onclick>
             <property name="id">favourites</property>
             <property name="art">special://profile/htpc-art/favourites-2026.png</property>
             <property name="desc">Your saved shortcuts</property>

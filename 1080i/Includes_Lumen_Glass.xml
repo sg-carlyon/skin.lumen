@@ -639,19 +639,37 @@
                 </include>
             </control>
 
-            <!-- smoked glass capsule -->
-            <control type="image">
-                <left>1182</left><top>30</top><width>720</width><height>200</height>
-                <texture border="60">lumen/glass/capsule_shadow.png</texture>
+            <!-- smoked glass capsule: clock only until the weather has loaded, then it widens to weather + clock -->
+            <control type="group">
+                <visible>[Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.Temperature))]</visible>
+                <animation effect="fade" start="0" end="100" time="400" tween="sine" easing="out">Visible</animation>
+                <animation effect="slide" start="340,0" end="0,0" time="500" tween="cubic" easing="out">Visible</animation>
+                <control type="image">
+                    <left>1182</left><top>30</top><width>720</width><height>200</height>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <left>1222</left><top>50</top><width>640</width><height>140</height>
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
             </control>
-            <control type="image">
-                <left>1222</left><top>50</top><width>640</width><height>140</height>
-                <texture border="34">lumen/glass/capsule.png</texture>
+            <control type="group">
+                <visible>![Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.Temperature))]</visible>
+                <animation effect="fade" start="100" end="0" time="250" tween="sine" easing="in">Hidden</animation>
+                <control type="image">
+                    <left>1522</left><top>30</top><width>380</width><height>200</height>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <left>1562</left><top>50</top><width>300</width><height>140</height>
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
             </control>
 
             <!-- weather: now, today, tomorrow -->
             <control type="group">
-                <visible>!String.IsEmpty(Window(Weather).Property(Current.Temperature))</visible>
+                <visible>[Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.Temperature))]</visible>
+                <animation effect="fade" start="0" end="100" time="400" delay="250" tween="sine" easing="out">Visible</animation>
                 <control type="image">
                     <left>1251</left><top>70</top><width>54</width><height>54</height>
                     <aspectratio>keep</aspectratio>
@@ -686,6 +704,8 @@
             <control type="image">
                 <left>1577</left><top>69</top><width>2</width><height>102</height>
                 <texture>lumen/glass/bar.png</texture>
+                <visible>[Weather.IsFetched + !String.IsEmpty(Window(Weather).Property(Current.Temperature))]</visible>
+                <animation effect="fade" start="0" end="100" time="400" delay="250" tween="sine" easing="out">Visible</animation>
             </control>
 
             <!-- time, day, date -->

@@ -61,14 +61,14 @@
         <value condition="Control.HasFocus(9201)">Movies in your own library</value>
         <value condition="Control.HasFocus(9202)">TV shows in your own library</value>
         <value condition="Control.HasFocus(9203)">Your music, by artist</value>
-        <value condition="Control.HasFocus(9211)">Find any movie by title</value>
+        <value condition="Control.HasFocus(9211)">Search movies and TV - results appear as you type</value>
         <value condition="Control.HasFocus(9212)">What everyone's watching right now</value>
         <value condition="Control.HasFocus(9213)">Popular right now on TMDb</value>
         <value condition="Control.HasFocus(9214)">Recently out to stream or rent</value>
         <value condition="Control.HasFocus(9215)">Browse by genre</value>
         <value condition="Control.HasFocus(9216)">Pick up where you left off</value>
         <value condition="Control.HasFocus(9217)">Everything in POV's Movies menu</value>
-        <value condition="Control.HasFocus(9221)">Find any TV show by title</value>
+        <value condition="Control.HasFocus(9221)">Search TV and movies - results appear as you type</value>
         <value condition="Control.HasFocus(9222)">The next episode of each show you're watching</value>
         <value condition="Control.HasFocus(9223)">What everyone's watching right now</value>
         <value condition="Control.HasFocus(9224)">Popular right now on TMDb</value>
@@ -463,7 +463,9 @@
                     <include>Lumen_Sub_Pill</include>
                     <label>Search</label>
                     <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
-                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=Search&amp;iconImage=search_movie.png&amp;mode=search_history&amp;action=movie",return)</onclick>
+                    <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath,plugin://plugin.video.themoviedb.helper/?info=discover&amp;with_id=True&amp;tmdb_type=movie,Home)</onclick>
+                    <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,Discover movies,Home)</onclick>
+                    <onclick>ActivateWindow(1105)</onclick>
                 </control>
                 <control type="button" id="9212">
                     <include>Lumen_Sub_Pill</include>
@@ -521,7 +523,9 @@
                     <include>Lumen_Sub_Pill</include>
                     <label>Search</label>
                     <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
-                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=Search&amp;iconImage=search_tv.png&amp;mode=search_history&amp;action=tvshow",return)</onclick>
+                    <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath,plugin://plugin.video.themoviedb.helper/?info=discover&amp;with_id=True&amp;tmdb_type=tv,Home)</onclick>
+                    <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,Discover TV shows,Home)</onclick>
+                    <onclick>ActivateWindow(1105)</onclick>
                 </control>
                 <control type="button" id="9222">
                     <include>Lumen_Sub_Pill</include>

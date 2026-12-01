@@ -62,6 +62,7 @@
         <value condition="Control.HasFocus(9202)">TV shows in your own library</value>
         <value condition="Control.HasFocus(9203)">Your music, by artist</value>
         <value condition="Control.HasFocus(9211)">Search movies and TV - results appear as you type</value>
+        <value condition="Control.HasFocus(9218)">Movies picked for you from what you've watched</value>
         <value condition="Control.HasFocus(9212)">What everyone's watching right now</value>
         <value condition="Control.HasFocus(9213)">Popular right now on TMDb</value>
         <value condition="Control.HasFocus(9214)">Recently out to stream or rent</value>
@@ -69,6 +70,7 @@
         <value condition="Control.HasFocus(9216)">Pick up where you left off</value>
         <value condition="Control.HasFocus(9217)">Everything in POV's Movies menu</value>
         <value condition="Control.HasFocus(9221)">Search TV and movies - results appear as you type</value>
+        <value condition="Control.HasFocus(9228)">Shows picked for you from what you've watched</value>
         <value condition="Control.HasFocus(9222)">The next episode of each show you're watching</value>
         <value condition="Control.HasFocus(9223)">What everyone's watching right now</value>
         <value condition="Control.HasFocus(9224)">Popular right now on TMDb</value>
@@ -513,6 +515,12 @@
                     <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,Discover movies,Home)</onclick>
                     <onclick>ActivateWindow(1105)</onclick>
                 </control>
+                <control type="button" id="9218">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>For you</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=For you&amp;iconImage=trakt.png&amp;mode=build_movie_list&amp;action=trakt_recommendations",return)</onclick>
+                </control>
                 <control type="button" id="9212">
                     <include>Lumen_Sub_Pill</include>
                     <label>Trending</label>
@@ -572,6 +580,12 @@
                     <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath,plugin://plugin.video.themoviedb.helper/?info=discover&amp;with_id=True&amp;tmdb_type=tv,Home)</onclick>
                     <onclick>SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,Discover TV shows,Home)</onclick>
                     <onclick>ActivateWindow(1105)</onclick>
+                </control>
+                <control type="button" id="9228">
+                    <include>Lumen_Sub_Pill</include>
+                    <label>For you</label>
+                    <onclick>ClearProperty(Lumen.Sub,Home)</onclick>
+                    <onclick>ActivateWindow(Videos,"plugin://plugin.video.pov/?name=For you&amp;iconImage=trakt.png&amp;mode=build_tvshow_list&amp;action=trakt_recommendations",return)</onclick>
                 </control>
                 <control type="button" id="9222">
                     <include>Lumen_Sub_Pill</include>

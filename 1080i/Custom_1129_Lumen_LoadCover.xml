@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen: a cover under POV's loading screen (progress_media.xml). POV closes its "finding links" window and opens a new
+     one to check the link; for a frame or two in between nothing covered the screen and the menu flashed through.
+     This dialog sits under the loading screen (zorder 1 vs 2) drawing the same room + artwork, so the swap is invisible.
+     It stays at most a second after the last loading window closes, so cancelling with Back still returns to the menu. -->
+<window type="dialog" id="1129">
+    <visible>[Window.IsVisible(progress_media.xml) | !String.IsEmpty(Window(Home).Property(Lumen.LoadGap))] + !Window.IsActive(fullscreenvideo) + !String.IsEmpty(Window(Home).Property(Lumen.LoadArt))</visible>
+    <zorder>1</zorder>
+    <controls>
+        <control type="group">
+            <!-- hidden while the loading screen fades in the first time (it is drawn on top from then on) -->
+            <animation effect="fade" start="0" end="100" time="1" delay="900" condition="String.IsEmpty(Window(Home).Property(Lumen.LoadGap))">WindowOpen</animation>
+            <control type="image">
+                <texture colordiffuse="FF07090C">common/white.png</texture>
+            </control>
+            <control type="image">
+                <texture colordiffuse="8CFFFFFF">$INFO[Window(Home).Property(Lumen.LoadArt)]</texture>
+                <aspectratio>scale</aspectratio>
+            </control>
+            <control type="image">
+                <texture>lumen/glass/vignette.png</texture>
+            </control>
+            <control type="image">
+                <top>540</top>
+                <texture colordiffuse="E607090C" flipy="true">lumen/glass/reflmask.png</texture>
+            </control>
+            <!-- the loading screen's logo, year and empty capsule, in the same places -->
+            <control type="image">
+                <centerleft>50%</centerleft><top>290</top><width>760</width><height>280</height>
+                <aspectratio aligny="bottom">keep</aspectratio>
+                <texture>$INFO[Window(Home).Property(Lumen.LoadLogo)]</texture>
+            </control>
+            <control type="label">
+                <left>160</left><right>160</right><top>592</top><height>40</height>
+                <align>center</align><aligny>center</aligny>
+                <font>font_mini</font>
+                <textcolor>B3FFFFFF</textcolor>
+                <label>$INFO[Window(Home).Property(Lumen.LoadYear)]</label>
+            </control>
+            <control type="group">
+                <left>560</left><top>650</top><width>800</width><height>200</height>
+                <control type="image">
+                    <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
+                    <texture border="60">lumen/glass/capsule_shadow.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="20" colordiffuse="B30C0F14">common/dialog.png</texture>
+                </control>
+                <control type="image">
+                    <texture border="34">lumen/glass/capsule.png</texture>
+                </control>
+            </control>
+        </control>
+    </controls>
+</window>

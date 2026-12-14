@@ -115,7 +115,8 @@
     <variable name="Lumen_ShowTmdbId">
         <value condition="!String.IsEmpty(ListItem.Property(tvshow.tmdb_id))">$INFO[ListItem.Property(tvshow.tmdb_id)]</value>
         <value condition="!String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb))">$INFO[ListItem.Property(tvshow.uniqueid.tmdb)]</value>
-        <value>$INFO[ListItem.Property(tmdb_id)]</value>
+        <!-- TMDb Helper episodes carry the SHOW's id as tmdb_id (with tmdb_type=tv); other lists may carry the episode's -->
+        <value condition="String.IsEqual(ListItem.Property(tmdb_type),tv)">$INFO[ListItem.Property(tmdb_id)]</value>
     </variable>
     <variable name="Lumen_ChooseLink_Path">
         <value condition="String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=movie&amp;tmdb_id=$VAR[Lumen_TmdbId]&amp;autoplay=false</value>
@@ -156,9 +157,10 @@
     <!-- POV loading screen steps (progress_media.xml). POV writes its status into text 2000: while it searches it lists
          the sources still "Remaining"; while it starts a link it shows that link ("[B]01[/B] | TORBOX | CACHED ...");
          once Kodi's player has the stream, Player.HasMedia is true. -->
-    <expression name="Exp_Lumen_Load_Search">!Player.HasMedia + [String.IsEmpty(Control.GetLabel(2000)) | String.Contains(Control.GetLabel(2000),Remaining)]</expression>
-    <expression name="Exp_Lumen_Load_Check">!Player.HasMedia + !String.IsEmpty(Control.GetLabel(2000)) + !String.Contains(Control.GetLabel(2000),Remaining)</expression>
-    <expression name="Exp_Lumen_Load_Start">Player.HasMedia</expression>
+    <expression name="Exp_Lumen_Load_Search">![$EXP[Exp_Lumen_Load_Start]] + [String.IsEmpty(Control.GetLabel(2000)) | String.Contains(Control.GetLabel(2000),Remaining)]</expression>
+    <expression name="Exp_Lumen_Load_Check">![$EXP[Exp_Lumen_Load_Start]] + !String.IsEmpty(Control.GetLabel(2000)) + !String.Contains(Control.GetLabel(2000),Remaining)</expression>
+    <!-- "Starting" = the player has media that was NOT already there when the window opened (Up next "Play now") -->
+    <expression name="Exp_Lumen_Load_Start">Player.HasMedia + String.IsEmpty(Window.Property(Lumen.HadMedia))</expression>
 
     <!-- one step of the loading screen: a dot and a label; done = solid, now = bright + bold, next = dim -->
     <include name="Lumen_Load_Step">

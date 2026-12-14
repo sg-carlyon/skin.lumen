@@ -177,6 +177,10 @@
         <value condition="String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie)">$INFO[Skin.String(Lumen.Recent.Movie.Path)]</value>
         <value>$INFO[Skin.String(Lumen.Recent.TV.Path)]</value>
     </variable>
+    <variable name="Lumen_Recent_Kind">
+        <value condition="String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie)">movie</value>
+        <value>tv</value>
+    </variable>
     <expression name="Exp_Lumen_HasRecent">[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]</expression>
 
     <variable name="Lumen_Search_Results_Path">
@@ -697,7 +701,7 @@
             <label>Clear recent searches</label>
             <property name="guid">recent-clear</property>
             <property name="widget_id">$NUMBER[509]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,clear)</onclick>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,clear,$VAR[Lumen_Recent_Kind])</onclick>
             <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
             <visible>String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
             <visible>$EXP[Exp_Lumen_HasRecent]</visible>

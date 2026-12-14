@@ -5,8 +5,21 @@
      and buttons are shown plainly. Control ids POV uses: 2000 text, 5000 progress, 10 / 11 buttons. -->
 <window>
     <defaultcontrol>10</defaultcontrol>
+    <!-- drawn above the cover (Custom_1129_Lumen_LoadCover.xml) that hides POV's window swap -->
+    <zorder>2</zorder>
+    <onload>SetProperty(Lumen.LoadArt,$INFO[Window.Property(tikiskins.source_progress.fanart)],Home)</onload>
+    <onload>SetProperty(Lumen.LoadLogo,$INFO[Window.Property(tikiskins.source_progress.clearlogo)],Home)</onload>
+    <onload>SetProperty(Lumen.LoadYear,$INFO[Window.Property(tikiskins.source_progress.year)],Home)</onload>
+    <onload>CancelAlarm(lumen_loadgap,true)</onload>
+    <onload>ClearProperty(Lumen.LoadGap,Home)</onload>
+    <onunload>SetProperty(Lumen.LoadGap,1,Home)</onunload>
+    <onunload>AlarmClock(lumen_loadgap,ClearProperty(Lumen.LoadGap,Home),00:01,silent)</onunload>
     <!-- POV opens this window twice in a row (finding links, then starting the stream): the second time it carries on
          without replaying the fade-in, so the loading screen stays put instead of blinking -->
+    <!-- something already playing as this opens (e.g. Up next 'Play now'): the steps then don't count it as 'Starting' -->
+    <onload condition="Player.HasMedia">SetProperty(Lumen.HadMedia,1)</onload>
+    <!-- POV's second window (the first one just closed): remembered for this window's lifetime -->
+    <onload condition="!String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))">SetProperty(Lumen.Reopen,1)</onload>
     <onunload>SetProperty(Lumen.PlayPrep,1,Home)</onunload>
     <onunload>CancelAlarm(lumen_playprep,true)</onunload>
     <onunload>AlarmClock(lumen_playprep,ClearProperty(Lumen.PlayPrep,Home),00:08,silent)</onunload>
@@ -19,8 +32,16 @@
             <texture background="true" colordiffuse="8CFFFFFF">$INFO[Window.Property(tikiskins.source_progress.fanart)]</texture>
             <aspectratio>scale</aspectratio>
             <fadetime>400</fadetime>
+            <visible>String.IsEmpty(Window.Property(Lumen.Reopen)) + String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))</visible>
             <animation effect="fade" start="0" end="100" time="600" tween="sine" easing="out" condition="String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))">WindowOpen</animation>
             <animation effect="zoom" start="104" end="100" time="5000" center="auto" tween="sine" easing="out" condition="String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))">WindowOpen</animation>
+        </control>
+        <!-- POV's second window: the artwork is already loaded, so draw it at once (no background load, no fade),
+             otherwise it drops out and fades back in - a visible blink behind the logo -->
+        <control type="image">
+            <texture colordiffuse="8CFFFFFF">$INFO[Window.Property(tikiskins.source_progress.fanart)]</texture>
+            <aspectratio>scale</aspectratio>
+            <visible>!String.IsEmpty(Window.Property(Lumen.Reopen)) | !String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))</visible>
         </control>
         <control type="image">
             <texture>lumen/glass/vignette.png</texture>
@@ -38,7 +59,7 @@
             <control type="image">
                 <centerleft>50%</centerleft><top>290</top><width>760</width><height>280</height>
                 <aspectratio aligny="bottom">keep</aspectratio>
-                <texture background="true">$INFO[Window.Property(tikiskins.source_progress.clearlogo)]</texture>
+                <texture>$INFO[Window.Property(tikiskins.source_progress.clearlogo)]</texture>
                 <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.clearlogo))</visible>
             </control>
             <control type="label">
@@ -128,6 +149,33 @@
                 <textcolor>66FFFFFF</textcolor>
                 <label>Back to cancel</label>
                 <visible>!String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
+            </control>
+        </control>
+
+        <!-- Lumen: "Starting" - the player is opening and the TV is about to change resolution / refresh rate. Everything
+             fades to black except the logo, so the switch (the TV blanks while it re-syncs) happens on a black screen
+             instead of showing the loading screen jump or rescale part-way -->
+        <control type="group">
+            <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.title)) + $EXP[Exp_Lumen_Load_Start]</visible>
+            <animation effect="fade" start="0" end="100" time="500" tween="sine" easing="out">Visible</animation>
+            <control type="image">
+                <texture colordiffuse="FF000000">common/white.png</texture>
+            </control>
+            <control type="image">
+                <centerleft>50%</centerleft><centertop>50%</centertop><width>620</width><height>240</height>
+                <aspectratio>keep</aspectratio>
+                <texture colordiffuse="CCFFFFFF">$INFO[Window.Property(tikiskins.source_progress.clearlogo)]</texture>
+                <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.clearlogo))</visible>
+                <animation effect="fade" start="100" end="45" time="1400" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+            </control>
+            <control type="label">
+                <left>160</left><right>160</right><centertop>50%</centertop><height>130</height>
+                <align>center</align><aligny>center</aligny>
+                <font>font_huge_bold</font>
+                <textcolor>CCFFFFFF</textcolor>
+                <label>$INFO[Window.Property(tikiskins.source_progress.title)]</label>
+                <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.clearlogo))</visible>
+                <animation effect="fade" start="100" end="45" time="1400" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
             </control>
         </control>
 

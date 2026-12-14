@@ -153,6 +153,55 @@
         <value>Stop</value>
     </variable>
 
+    <!-- POV loading screen steps (progress_media.xml). POV writes its status into text 2000: while it searches it lists
+         the sources still "Remaining"; while it starts a link it shows that link ("[B]01[/B] | TORBOX | CACHED ...");
+         once Kodi's player has the stream, Player.HasMedia is true. -->
+    <expression name="Exp_Lumen_Load_Search">!Player.HasMedia + [String.IsEmpty(Control.GetLabel(2000)) | String.Contains(Control.GetLabel(2000),Remaining)]</expression>
+    <expression name="Exp_Lumen_Load_Check">!Player.HasMedia + !String.IsEmpty(Control.GetLabel(2000)) + !String.Contains(Control.GetLabel(2000),Remaining)</expression>
+    <expression name="Exp_Lumen_Load_Start">Player.HasMedia</expression>
+
+    <!-- one step of the loading screen: a dot and a label; done = solid, now = bright + bold, next = dim -->
+    <include name="Lumen_Load_Step">
+        <param name="left">0</param>
+        <definition>
+            <control type="group">
+                <left>$PARAM[left]</left><top>24</top><width>260</width><height>30</height>
+                <control type="image">
+                    <left>0</left><top>8</top><width>14</width><height>14</height>
+                    <texture colordiffuse="FFF4F6F9">lumen/glass/pill.png</texture>
+                    <visible>[$PARAM[done]] | [$PARAM[now]]</visible>
+                </control>
+                <control type="image">
+                    <left>0</left><top>8</top><width>14</width><height>14</height>
+                    <texture colordiffuse="40FFFFFF">lumen/glass/pill.png</texture>
+                    <visible>![$PARAM[done]] + ![$PARAM[now]]</visible>
+                </control>
+                <control type="image">
+                    <left>-5</left><top>3</top><width>24</width><height>24</height>
+                    <texture colordiffuse="33FFFFFF">lumen/glass/pill.png</texture>
+                    <visible>$PARAM[now]</visible>
+                    <animation effect="fade" start="100" end="20" time="900" pulse="true" condition="true">Conditional</animation>
+                </control>
+                <control type="label">
+                    <left>24</left><top>0</top><width>236</width><height>30</height>
+                    <aligny>center</aligny>
+                    <font>font_mini_bold</font>
+                    <textcolor>FFFFFFFF</textcolor>
+                    <label>$PARAM[label]</label>
+                    <visible>$PARAM[now]</visible>
+                </control>
+                <control type="label">
+                    <left>24</left><top>0</top><width>236</width><height>30</height>
+                    <aligny>center</aligny>
+                    <font>font_mini</font>
+                    <textcolor>$PARAM[dimcolor]</textcolor>
+                    <label>$PARAM[label]</label>
+                    <visible>![$PARAM[now]]</visible>
+                </control>
+            </control>
+        </definition>
+    </include>
+
     <!-- the home's clock style (8:07 am), used by the header on every other screen too -->
     <variable name="Lumen_Time">
         <value>$INFO[System.Time(h)]:$INFO[System.Time(mm)] $VAR[Lumen_Glass_AmPm]</value>

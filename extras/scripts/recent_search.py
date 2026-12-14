@@ -3,7 +3,7 @@
 RunScript(special://skin/extras/scripts/recent_search.py,addpath,<path>[,<path>])  - put a title first (no repeats, newest 8);
     the title is read from a TMDb Helper path (tmdb_type=... & tmdb_id=...)
 RunScript(special://skin/extras/scripts/recent_search.py,add,<dbtype>,<tmdb_id>)  - the same, by type and id
-RunScript(special://skin/extras/scripts/recent_search.py,clear)                    - forget them all
+RunScript(special://skin/extras/scripts/recent_search.py,clear[,movie|tv])        - forget them all, or one kind
 
 The list lives in addon_data/skin.lumen/recent_search.json. It is published as two rows, Skin.String(Lumen.Recent.Movie.Path)
 and Skin.String(Lumen.Recent.TV.Path), so Movies > Search only shows films and TV shows > Search only shows TV. Each is
@@ -18,7 +18,7 @@ from urllib.parse import quote_plus
 import xbmc
 import xbmcvfs
 
-KEEP = 16  # newest 8 or so of each kind
+KEEP = 8  # newest 8 of each kind (films and TV are trimmed separately)
 FOLDER = 'special://profile/addon_data/skin.lumen/'
 FILE = FOLDER + 'recent_search.json'
 TYPES = {'movie': 'movie', 'tvshow': 'tv', 'tv': 'tv'}
@@ -53,6 +53,16 @@ def publish(items):
         xbmc.executebuiltin('Skin.SetString(Lumen.Recent.%s.Path,"%s")' % (name, path))
 
 
+def trim(items):
+    """Keep the newest KEEP of each kind, in order."""
+    count, out = {}, []
+    for i in items:
+        count[i[0]] = count.get(i[0], 0) + 1
+        if count[i[0]] <= KEEP:
+            out.append(i)
+    return out
+
+
 def from_paths(paths):
     for path in paths:
         kind = re.search(r'tmdb_type=(movie|tv)', path or '')
@@ -73,10 +83,11 @@ def main(args):
         kind, tmdb_id = TYPES.get(args[1]), args[2].strip()
         if not kind or not tmdb_id.isdigit():
             return
-        items = [i for i in load() if i != (kind, tmdb_id)]
-        save([(kind, tmdb_id)] + items[:KEEP - 1])
+        items = [(kind, tmdb_id)] + [i for i in load() if i != (kind, tmdb_id)]
+        save(trim(items))
     elif action == 'clear':
-        save([])
+        only = TYPES.get(args[1]) if len(args) > 1 else None
+        save([i for i in load() if only and i[0] != only])
     elif action == 'refresh':
         publish(load())
 

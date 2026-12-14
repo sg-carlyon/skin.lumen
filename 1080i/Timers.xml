@@ -21,6 +21,23 @@
         <onstop condition="Window.IsActive(1105) + !String.IsEmpty(Control.GetLabel(3000).index(1))">SetFocus(500)</onstop>
         <onstop condition="Window.IsActive(1105) + String.IsEmpty(Control.GetLabel(3000).index(1))">SetFocus(3000)</onstop>
     </timer>
+    <!-- the search box has focus: only ITS keyboard is skipped (DialogKeyboard.xml); a keyboard opened by something else
+         over search (e.g. the Discover filter) works as normal. Edit controls don't run onfocus, so timers track it; they only
+         change it while the search screen itself is in front, so a keyboard on top keeps the value from when Enter was pressed -->
+    <timer>
+        <name>lumen_searchbox_on</name>
+        <description>Search box focused.</description>
+        <start reset="true">Window.IsActive(1105) + Control.HasFocus(3000) + String.IsEmpty(Window(Home).Property(Lumen.SearchBoxFocus))</start>
+        <stop>!String.IsEmpty(Window(Home).Property(Lumen.SearchBoxFocus)) | !Window.IsActive(1105)</stop>
+        <onstart>SetProperty(Lumen.SearchBoxFocus,1,Home)</onstart>
+    </timer>
+    <timer>
+        <name>lumen_searchbox_off</name>
+        <description>Focus left the search box.</description>
+        <start reset="true">Window.IsActive(1105) + !Control.HasFocus(3000) + !String.IsEmpty(Window(Home).Property(Lumen.SearchBoxFocus))</start>
+        <stop>String.IsEmpty(Window(Home).Property(Lumen.SearchBoxFocus)) | !Window.IsActive(1105)</stop>
+        <onstart>ClearProperty(Lumen.SearchBoxFocus,Home)</onstart>
+    </timer>
     <!-- the search screen's background follows the row on show: Recently searched (your last pick first) or the results -->
     <timer>
         <name>lumen_search_bg_recent</name>

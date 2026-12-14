@@ -57,9 +57,9 @@
                 <label>$INFO[Window.Property(tikiskins.source_progress.year)]</label>
             </control>
 
-            <!-- glass status capsule -->
+            <!-- glass status capsule: three steps, POV's live detail, and a moving bar (no fake percentage) -->
             <control type="group">
-                <left>660</left><top>672</top><width>600</width><height>146</height>
+                <left>560</left><top>650</top><width>800</width><height>200</height>
                 <visible>!String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
                 <control type="image">
                     <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
@@ -71,20 +71,54 @@
                 <control type="image">
                     <texture border="34">lumen/glass/capsule.png</texture>
                 </control>
-                <control type="label">
-                    <top>30</top><height>48</height>
-                    <align>center</align><aligny>center</aligny>
-                    <font>font_midi_bold</font>
-                    <textcolor>FFFFFFFF</textcolor>
-                    <label>Getting ready to play</label>
+
+                <!-- the steps -->
+                <include content="Lumen_Load_Step">
+                    <param name="left">64</param>
+                    <param name="label">Finding links</param>
+                    <param name="now">$EXP[Exp_Lumen_Load_Search]</param>
+                    <param name="done">![$EXP[Exp_Lumen_Load_Search]]</param>
+                    <param name="dimcolor">B3FFFFFF</param>
+                </include>
+                <include content="Lumen_Load_Step">
+                    <param name="left">322</param>
+                    <param name="label">Checking the link</param>
+                    <param name="now">$EXP[Exp_Lumen_Load_Check]</param>
+                    <param name="done">$EXP[Exp_Lumen_Load_Start]</param>
+                    <param name="dimcolor">80FFFFFF</param>
+                </include>
+                <include content="Lumen_Load_Step">
+                    <param name="left">600</param>
+                    <param name="label">Starting</param>
+                    <param name="now">$EXP[Exp_Lumen_Load_Start]</param>
+                    <param name="done">false</param>
+                    <param name="dimcolor">80FFFFFF</param>
+                </include>
+
+                <!-- what POV is doing right now: link counts and sources left, then the link it is trying -->
+                <control type="textbox">
+                    <left>40</left><top>70</top><width>720</width><height>84</height>
+                    <align>center</align>
+                    <font>font_tiny</font>
+                    <textcolor>A6FFFFFF</textcolor>
+                    <label>$INFO[Control.GetLabel(2000)]</label>
                 </control>
+
+                <!-- moving bar: something is happening, without pretending to know how long -->
+                <control type="image">
+                    <left>160</left><top>170</top><width>480</width><height>6</height>
+                    <texture border="3" colordiffuse="26FFFFFF">lumen/glass/pill.png</texture>
+                </control>
+                <control type="image">
+                    <left>160</left><top>170</top><width>150</width><height>6</height>
+                    <texture border="3" colordiffuse="F2F4F6F9">lumen/glass/pill.png</texture>
+                    <animation effect="slide" start="0,0" end="330,0" time="1200" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+                </control>
+
+                <!-- POV still updates its own progress bar; kept, but hidden (it counted down while starting links) -->
                 <control type="progress" id="5000">
-                    <left>75</left><top>98</top><width>450</width><height>8</height>
-                    <reveal>true</reveal>
-                    <texturebg border="4" colordiffuse="33FFFFFF">lumen/glass/pill.png</texturebg>
-                    <lefttexture />
-                    <midtexture border="4" colordiffuse="FFF4F6F9">lumen/glass/pill.png</midtexture>
-                    <righttexture />
+                    <left>160</left><top>170</top><width>480</width><height>6</height>
+                    <visible>false</visible>
                 </control>
             </control>
             <control type="label">

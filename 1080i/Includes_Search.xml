@@ -184,7 +184,9 @@
     <expression name="Exp_Lumen_HasRecent">[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]</expression>
 
     <variable name="Lumen_Search_Results_Path">
-        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1))">$INFO[window(home).property(tmdbhelper.userdiscover.folderpath)]$INFO[Control.GetLabel(3000).index(1),&amp;with_text_query=,]</value>
+        <!-- Lumen: TMDb's real title search (best match first: "cars" gives Cars, Cars 2, Cars 3), not Discover's loose
+             keyword match (which put Godzilla x Kong first). Films or TV as chosen by the Movies / TV shows pill. -->
+        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1))">plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=$VAR[Lumen_Recent_Kind]$INFO[Control.GetLabel(3000).index(1),&amp;query=,]</value>
         <value></value>
     </variable>
 

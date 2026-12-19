@@ -61,6 +61,80 @@
     </include>
 
     <!-- the service couldn't search: say why instead of an empty row -->
+    <!-- Lumen: suggestion chips under the search box (Stage 3), fed by extras/scripts/lumen_suggest.py through
+         Lumen.C.<n>.Label / Lumen.C.Count. Picking one puts that title in the box, which then searches as usual. -->
+    <include name="Lumen_Search_Chip">
+        <width>auto</width>
+        <height>54</height>
+        <aligny>center</aligny>
+        <textoffsetx>28</textoffsetx>
+        <font>font_main_bold</font>
+        <textcolor>main_fg_70</textcolor>
+        <focusedcolor>FF0C0F14</focusedcolor>
+        <texturefocus border="27" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
+        <texturenofocus border="27" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+        <onup>3000</onup>
+        <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
+    </include>
+    <include name="Lumen_Search_Chips">
+        <control type="group">
+            <top>240</top>
+            <left>view_pad</left>
+            <right>view_pad</right>
+            <height>54</height>
+            <visible allowhiddenfocus="true">$EXP[Exp_Hubs_Searchbar_IsVisible] + !String.IsEmpty(Control.GetLabel(3000).index(1)) + Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),1) + !$EXP[Exp_InfoDialogs]</visible>
+            <animation effect="fade" start="0" end="100" time="200" tween="sine" easing="out">Visible</animation>
+            <control type="grouplist" id="3010">
+                <orientation>horizontal</orientation>
+                <itemgap>14</itemgap>
+                <scrolltime tween="cubic" easing="out">300</scrolltime>
+                <onup>3000</onup>
+                <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
+                <control type="button" id="3011">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.1.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.1.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),1)</visible>
+                </control>
+                <control type="button" id="3012">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.2.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.2.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),2)</visible>
+                </control>
+                <control type="button" id="3013">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.3.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.3.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),3)</visible>
+                </control>
+                <control type="button" id="3014">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.4.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.4.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),4)</visible>
+                </control>
+                <control type="button" id="3015">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.5.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.5.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),5)</visible>
+                </control>
+                <control type="button" id="3016">
+                    <include>Lumen_Search_Chip</include>
+                    <label>$INFO[Window(Home).Property(Lumen.C.6.Label)]</label>
+                    <onclick>SetProperty(Lumen.C.Pick,$ESCINFO[Window(Home).Property(Lumen.C.6.Label)],Home)</onclick>
+                    <onclick>SetFocus(3000)</onclick>
+                    <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),6)</visible>
+                </control>
+            </control>
+        </control>
+    </include>
     <include name="Lumen_Search_Service_Error">
         <control type="group">
             <top>560</top>

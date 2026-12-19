@@ -111,6 +111,7 @@
                         <include>Search_No_Results</include>
                         <include>Lumen_Search_Recent_Hint</include>
                         <include>Lumen_Search_Service_Error</include>
+                        <include>Lumen_Search_Chips</include>
                     </control>
 
                     <include content="Hub_VertMenu" condition="Skin.HasSetting(HomeSwitcher.Vertical)">
@@ -949,8 +950,9 @@
             <onleft condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$INFO[Container(399).ListItem(-1).Property(action)]</onleft>
             <onright condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$INFO[Container(399).ListItem(1).Property(action)]</onright>
 
-            <!-- Lumen: Down goes straight to the row on screen (Recently searched, or the results while typing) -->
-            <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
+            <!-- Lumen: Down goes straight to the row on screen (Recently searched, or the results while typing), or the suggestion chips first when there are any -->
+            <ondown condition="Control.IsVisible(3010) + Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),1)">SetFocus(3010)</ondown>
+            <ondown condition="!Control.IsVisible(3010) | !Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),1)">SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
 
             <texturefocus />
             <texturenofocus />

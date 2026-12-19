@@ -88,6 +88,17 @@ class TestTMDb(unittest.TestCase):
         self.assertEqual((r['title'], r['year'], r['type'], r['rating']), ('Bluey', '2018', 'tv', ''))
 
 
+class TestLanguage(unittest.TestCase):
+    def test_original_language_lookup_and_search_lang(self):
+        t, log, _ = client([(200, json.dumps({'original_language': 'ja'}).encode()),
+                            (200, json.dumps({'results': [dict(movie(1, 'Cars'), original_language='en')]}).encode())])
+        self.assertEqual(t.original_language('tv', '42'), 'ja')
+        self.assertTrue(log[0].startswith('/3/tv/42?'))
+        self.assertEqual(t.search('movie', 'cars')[0]['lang'], 'en')
+        with self.assertRaises(ValueError):
+            t.original_language('person', 1)
+
+
 class TestRank(unittest.TestCase):
     def conv(self, *rows):
         return [core.convert('movie', r) for r in rows]

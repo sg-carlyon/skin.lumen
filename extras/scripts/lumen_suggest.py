@@ -9,6 +9,7 @@ Files in addon_data/skin.lumen/:
     suggest_lang.json                   each title's original language; only English-language titles become chips
 """
 import io
+import json
 import os
 import threading
 import time
@@ -203,17 +204,22 @@ class ChipPublisher:
 
 
 def take_pick():
-    """The chip just picked (Lumen.C.Pick, set by the chip's onclick), or ''."""
+    """The chip just picked (Lumen.C.Pick, set by the chip's onclick), or ''. It is only taken once focus is
+    back in the search box (the chip's second onclick), because the text goes to the focused control."""
     pick = HOME.getProperty(P + 'Pick')
-    if pick:
-        HOME.clearProperty(P + 'Pick')
+    if not pick or not xbmc.getCondVisibility('Control.HasFocus(3000)'):
+        return ''
+    HOME.clearProperty(P + 'Pick')
     return pick
 
 
-def put_in_search_box(text, window_id=1105, control_id=3000):
-    try:
-        xbmcgui.Window(window_id).getControl(control_id).setText(text)
-        return True
-    except (RuntimeError, TypeError) as e:
-        log('could not set the search box: %s' % e, xbmc.LOGWARNING)
+def put_in_search_box(text):
+    """Type the title into the focused search box, as a remote app would (JSON-RPC Input.SendText).
+    Don't use the edit control's Python object from this long-running script: on Kodi 21 setText() did
+    nothing here and getText() crashed Kodi (2026-12-19)."""
+    reply = xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'Input.SendText',
+                                            'params': {'text': text, 'done': False}}))
+    if '"OK"' not in reply:
+        log('could not set the search box: %s' % reply[:200], xbmc.LOGWARNING)
         return False
+    return True

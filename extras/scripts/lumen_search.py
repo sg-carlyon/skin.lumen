@@ -183,6 +183,7 @@ def main():
             if not xbmc.getCondVisibility('Window.IsVisible(1105)'):
                 left_at = left_at or time.time()
                 debounce.reset()
+                HOME.clearProperty('Lumen.C.Pick')                 # a pick never carries over to the next visit
                 if time.time() - left_at > LINGER:
                     break
                 continue

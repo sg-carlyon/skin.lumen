@@ -2,7 +2,7 @@
 
 Started by the search screen (Custom_1105_Search.xml onload):
     RunScript(special://skin/extras/scripts/lumen_search.py)
-Only one copy runs. It watches the search box, waits for a 0.3 s pause, asks TMDb directly over one
+Only one copy runs. It watches the search box, waits for a 0.15 s pause, asks TMDb directly over one
 kept-open connection and writes the ranked results into Home window properties that Lumen's results
 row (Lumen_Search_Results_Row) shows:
     Lumen.S.<n>.Id / Type / Title / Year / Genre / Rating / Plot / Poster / Fanart   (n = 1..20)
@@ -51,35 +51,46 @@ def current_kind():
     return 'movie' if 'tmdb_type=movie' in path else 'tv'    # same rule as the skin's Lumen_Recent_Kind
 
 
+FIELDS = ('Id', 'Type', 'Title', 'Year', 'Genre', 'Rating', 'Plot', 'Poster', 'Fanart')
+
+
 class Publisher:
     def __init__(self):
         self.count = 0
         self.shown = None
+        self.written = {}
 
     def show(self, kind, query, results):
-        if self.shown == (kind, query, id(results)):
+        if self.shown == (kind, query, id(results)):     # the cache's own list: same object = same results
             return
+        shown = (kind, query, id(results))
+        t0 = time.time()
         results = results[:MAX_ITEMS]
-        HOME.setProperty(P + 'Count', '0')                 # hide the row while it is rewritten
+        # no hiding the row first: a Count change makes Kodi rebuild it, and the writes take ~0.02 s
+        writes = 0
         for n, it in enumerate(results, 1):
             pre = '%s%d.' % (P, n)
-            HOME.setProperty(pre + 'Id', it['id'])
-            HOME.setProperty(pre + 'Type', it['type'])
-            HOME.setProperty(pre + 'Title', it['title'])
-            HOME.setProperty(pre + 'Year', it['year'])
-            HOME.setProperty(pre + 'Genre', core.genre_names(it['genre_ids']))
-            HOME.setProperty(pre + 'Rating', it['rating'])
-            HOME.setProperty(pre + 'Plot', it['plot'])
-            HOME.setProperty(pre + 'Poster', it['poster'])
-            HOME.setProperty(pre + 'Fanart', it['fanart'])
-        for n in range(len(results) + 1, self.count + 1):
-            for f in ('Id', 'Type', 'Title', 'Year', 'Genre', 'Rating', 'Plot', 'Poster', 'Fanart'):
+            values = (it['id'], it['type'], it['title'], it['year'], core.genre_names(it['genre_ids']),
+                      it['rating'], it['plot'], it['poster'], it['fanart'])
+            for f, v in zip(FIELDS, values):
+                if self.written.get(pre + f) != v:      # each write takes Kodi's GUI lock: skip unchanged ones
+                    HOME.setProperty(pre + f, v)
+                    self.written[pre + f] = v
+                    writes += 1
+        old_count, self.count = self.count, len(results)
+        if self.count != old_count:
+            HOME.setProperty(P + 'Count', str(self.count))   # before clearing, so emptied items are hidden first
+        for n in range(len(results) + 1, old_count + 1):
+            for f in FIELDS:
                 HOME.clearProperty('%s%d.%s' % (P, n, f))
-        self.count = len(results)
+                self.written.pop('%s%d.%s' % (P, n, f), None)
+        if query:
+            log('%s %r shown: %d results, %d writes in %.2fs' % (kind, query, self.count, writes, time.time() - t0))
         HOME.setProperty(P + 'Kind', kind)
         HOME.setProperty(P + 'Query', query)
-        HOME.setProperty(P + 'Count', str(self.count))
-        self.shown = (kind, query, id(results))
+        if HOME.getProperty(P + 'Count') != str(self.count):
+            HOME.setProperty(P + 'Count', str(self.count))
+        self.shown = shown
 
     def clear(self):
         if self.shown is None and not self.count:
@@ -119,7 +130,7 @@ class Searcher(threading.Thread):
             try:
                 results = core.rank(query, self.tmdb.search(kind, query))
                 self.cache.put(kind, query, results)          # errors are never cached
-                log('%s %r: %d results in %.2fs' % (kind, query, len(results), time.time() - t0), xbmc.LOGDEBUG)
+                log('%s %r: %d results from TMDb in %.2fs' % (kind, query, len(results), time.time() - t0))
                 self.on_done(kind, query, None)
             except core.TMDbError as e:
                 log('%s %r failed: %s' % (kind, query, e), xbmc.LOGWARNING)
@@ -142,7 +153,7 @@ def main():
     monitor = xbmc.Monitor()
     cache = core.ResultCache()
     publisher = Publisher()
-    debounce = core.Debouncer(0.3)
+    debounce = core.Debouncer(0.15)
     state = {'error': None, 'done': threading.Event()}
 
     def on_done(kind, query, error):
@@ -153,6 +164,7 @@ def main():
     searcher.start()
     log('started')
     left_at = None
+    key_checked = time.time()
     try:
         while not monitor.waitForAbort(POLL):
             if HOME.getProperty(P + 'Owner') != me:        # a newer copy took over (e.g. after ReloadSkin)
@@ -165,8 +177,10 @@ def main():
                     break
                 continue
             left_at = None
-            if xbmc.getInfoLabel('Skin.String(Lumen.TMDbKey)').strip() != key:   # key changed or removed
-                break
+            if time.time() - key_checked > 2:            # key changed or removed (checked now and then: each read costs)
+                key_checked = time.time()
+                if xbmc.getInfoLabel('Skin.String(Lumen.TMDbKey)').strip() != key:
+                    break
             kind = current_kind()
             text = xbmc.getInfoLabel('Control.GetLabel(3000).index(1)').strip()
             if not text:

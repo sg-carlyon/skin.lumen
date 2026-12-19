@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen search service: the results row on the search screen, fed by extras/scripts/lumen_search.py through
+     Home window properties instead of a plugin call per letter. Used when Skin.String(Lumen.TMDbKey) is set;
+     without a key the screen keeps TMDb Helper's row (Lumen_Search_Widget in Includes_Search.xml).
+     The 20 items below are generated - regenerate them with .github/art/make_search_items.py, not by hand. -->
+<includes>
+    <variable name="Lumen_TMDbKey_State">
+        <value condition="String.IsEmpty(Skin.String(Lumen.TMDbKey))">Not set (search uses TMDb Helper)</value>
+        <value condition="String.IsEqual(Window(Home).Property(Lumen.S.Error),key)">Rejected by TMDb - enter it again</value>
+        <value>Set</value>
+    </variable>
+    <include name="Lumen_Search_Service_Widget">
+        <param name="include">List_Poster_Row</param>
+        <param name="visible">true</param>
+        <param name="allowhiddenfocus">false</param>
+        <definition>
+            <include content="$PARAM[include]">
+                <param name="id">$PARAM[id]</param>
+                <top>510</top>
+                <bottom>-40</bottom>
+                <onup>601</onup>
+                <include content="Action_Widget_OnBack">
+                    <param name="id">$PARAM[id]</param>
+                    <param name="grouplistid">500</param>
+                    <param name="refocus">SetFocus(601)</param>
+                    <param name="enable">!Player.HasMedia</param>
+                </include>
+                <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus($PARAM[id]))</onback>
+                <onback condition="Player.HasMedia">309</onback>
+                <include>Hub_Grouplist_OnLeftRight</include>
+                <ondown>ActivateWindow(1180)</ondown>
+                <onfocus>SetProperty(TMDbHelper.WidgetContainer,$PARAM[id])</onfocus>
+                <onfocus>ClearProperty(Background.ShowOverlay,Home)</onfocus>
+                <onfocus>ClearProperty(HomeSwitcher.IsVisible,Home)</onfocus>
+                <onfocus>ClearProperty(InfoPanel.FullSwitch,Home)</onfocus>
+                <content>
+                    <include>Lumen_Search_Service_Items</include>
+                </content>
+                <visible allowhiddenfocus="$PARAM[allowhiddenfocus]">$PARAM[visible]</visible>
+            </include>
+            <include content="Widget_Busy">
+                <param name="visible">!String.IsEmpty(Window(Home).Property(Lumen.S.Busy)) + Integer.IsEqual(Container($PARAM[id]).NumItems,0)</param>
+                <param name="include">$PARAM[include]</param>
+                <top>510</top>
+                <left>view_pad</left>
+                <visible>$PARAM[visible]</visible>
+            </include>
+            <!-- A film opens its info page from TMDb Helper's details for that title: the item sets Lumen.S.OpenInfo,
+                 this hidden list loads the details, and the lumen_search_openinfo timer (Timers.xml) shows them. -->
+            <control type="list" id="508">
+                <left>-2000</left><width>10</width><height>10</height>
+                <itemlayout width="10" height="10" />
+                <focusedlayout width="10" height="10" />
+                <onfocus>ClearProperty(Lumen.S.OpenInfo,Home)</onfocus>
+                <onleft>$PARAM[id]</onleft><onright>$PARAM[id]</onright><onup>$PARAM[id]</onup><ondown>$PARAM[id]</ondown>
+                <onback>$PARAM[id]</onback>
+                <content>$INFO[Window(Home).Property(Lumen.S.OpenInfo),plugin://plugin.video.themoviedb.helper/?info=details&amp;tmdb_type=movie&amp;tmdb_id=,]</content>
+                <visible allowhiddenfocus="true">false</visible>
+            </control>
+        </definition>
+    </include>
+
+    <!-- the service couldn't search: say why instead of an empty row -->
+    <include name="Lumen_Search_Service_Error">
+        <control type="group">
+            <top>560</top>
+            <left>view_pad</left>
+            <visible>!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + !String.IsEmpty(Window(Home).Property(Lumen.S.Error)) + !String.IsEmpty(Control.GetLabel(3000).index(1)) + Integer.IsEqual(Container(501).NumItems,0) + !$EXP[Exp_InfoDialogs]</visible>
+            <animation effect="fade" start="0" end="100" time="300" tween="sine" easing="out">Visible</animation>
+            <control type="label">
+                <top>30</top><height>40</height>
+                <font>font_head_bold</font>
+                <textcolor>main_fg_90</textcolor>
+                <label>$VAR[Lumen_Search_Error_Title]</label>
+            </control>
+            <control type="label">
+                <top>80</top><height>40</height>
+                <font>font_main_plot</font>
+                <textcolor>main_fg_30</textcolor>
+                <label>$VAR[Lumen_Search_Error_Text]</label>
+            </control>
+        </control>
+    </include>
+    <variable name="Lumen_Search_Error_Title">
+        <value condition="String.IsEqual(Window(Home).Property(Lumen.S.Error),key)">TMDb didn't accept the search key</value>
+        <value>Can't reach TMDb right now</value>
+    </variable>
+    <variable name="Lumen_Search_Error_Text">
+        <value condition="String.IsEqual(Window(Home).Property(Lumen.S.Error),key)">Enter it again in Settings &gt; Skin &gt; Fast search: TMDb API key.</value>
+        <value>Check the internet connection, then type again.</value>
+    </variable>
+
+    <include name="Lumen_Search_Service_Items">
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.1.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.1.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.1.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.1.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.1.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.1.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.1.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.1.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.1.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.1.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.1.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.1.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.1.Type)],$INFO[Window(Home).Property(Lumen.S.1.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.1.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.1.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),1)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.2.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.2.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.2.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.2.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.2.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.2.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.2.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.2.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.2.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.2.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.2.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.2.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.2.Type)],$INFO[Window(Home).Property(Lumen.S.2.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.2.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.2.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),2)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.3.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.3.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.3.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.3.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.3.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.3.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.3.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.3.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.3.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.3.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.3.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.3.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.3.Type)],$INFO[Window(Home).Property(Lumen.S.3.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.3.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.3.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),3)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.4.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.4.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.4.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.4.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.4.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.4.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.4.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.4.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.4.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.4.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.4.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.4.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.4.Type)],$INFO[Window(Home).Property(Lumen.S.4.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.4.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.4.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),4)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.5.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.5.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.5.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.5.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.5.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.5.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.5.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.5.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.5.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.5.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.5.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.5.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.5.Type)],$INFO[Window(Home).Property(Lumen.S.5.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.5.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.5.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),5)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.6.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.6.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.6.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.6.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.6.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.6.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.6.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.6.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.6.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.6.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.6.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.6.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.6.Type)],$INFO[Window(Home).Property(Lumen.S.6.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.6.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.6.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),6)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.7.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.7.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.7.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.7.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.7.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.7.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.7.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.7.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.7.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.7.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.7.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.7.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.7.Type)],$INFO[Window(Home).Property(Lumen.S.7.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.7.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.7.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),7)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.8.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.8.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.8.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.8.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.8.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.8.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.8.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.8.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.8.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.8.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.8.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.8.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.8.Type)],$INFO[Window(Home).Property(Lumen.S.8.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.8.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.8.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),8)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.9.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.9.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.9.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.9.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.9.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.9.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.9.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.9.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.9.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.9.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.9.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.9.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.9.Type)],$INFO[Window(Home).Property(Lumen.S.9.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.9.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.9.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),9)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.10.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.10.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.10.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.10.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.10.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.10.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.10.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.10.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.10.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.10.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.10.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.10.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.10.Type)],$INFO[Window(Home).Property(Lumen.S.10.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.10.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.10.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),10)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.11.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.11.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.11.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.11.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.11.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.11.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.11.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.11.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.11.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.11.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.11.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.11.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.11.Type)],$INFO[Window(Home).Property(Lumen.S.11.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.11.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.11.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),11)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.12.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.12.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.12.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.12.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.12.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.12.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.12.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.12.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.12.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.12.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.12.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.12.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.12.Type)],$INFO[Window(Home).Property(Lumen.S.12.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.12.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.12.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),12)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.13.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.13.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.13.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.13.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.13.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.13.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.13.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.13.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.13.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.13.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.13.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.13.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.13.Type)],$INFO[Window(Home).Property(Lumen.S.13.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.13.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.13.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),13)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.14.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.14.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.14.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.14.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.14.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.14.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.14.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.14.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.14.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.14.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.14.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.14.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.14.Type)],$INFO[Window(Home).Property(Lumen.S.14.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.14.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.14.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),14)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.15.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.15.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.15.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.15.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.15.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.15.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.15.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.15.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.15.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.15.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.15.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.15.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.15.Type)],$INFO[Window(Home).Property(Lumen.S.15.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.15.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.15.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),15)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.16.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.16.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.16.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.16.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.16.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.16.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.16.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.16.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.16.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.16.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.16.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.16.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.16.Type)],$INFO[Window(Home).Property(Lumen.S.16.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.16.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.16.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),16)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.17.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.17.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.17.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.17.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.17.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.17.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.17.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.17.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.17.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.17.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.17.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.17.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.17.Type)],$INFO[Window(Home).Property(Lumen.S.17.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.17.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.17.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),17)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.18.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.18.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.18.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.18.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.18.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.18.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.18.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.18.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.18.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.18.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.18.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.18.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.18.Type)],$INFO[Window(Home).Property(Lumen.S.18.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.18.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.18.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),18)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.19.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.19.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.19.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.19.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.19.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.19.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.19.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.19.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.19.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.19.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.19.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.19.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.19.Type)],$INFO[Window(Home).Property(Lumen.S.19.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.19.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.19.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),19)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.S.20.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.S.20.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.S.20.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.S.20.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.S.20.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.S.20.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.S.20.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.S.20.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.S.20.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.20.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.20.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.20.Plot)]</property>
+            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.20.Type)],$INFO[Window(Home).Property(Lumen.S.20.Id)])</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.20.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.20.Id)],Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),20)</visible>
+        </item>
+    </include>
+</includes>

@@ -18,3 +18,7 @@ jobs:
         run: pip install kodi-addon-checker==0.0.36
       - name: Run checks
         run: python .github/scripts/check_skin.py
+      - name: Search service unit tests
+        run: python -m unittest discover -s .github/tests -v
+      - name: Search result items are up to date
+        run: python .github/art/make_search_items.py --check

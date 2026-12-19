@@ -248,6 +248,16 @@
                                         <onclick>ClearProperty(Shortcuts.EditGUID,Home)</onclick>
                                         <onclick>ActivateWindow(1116)</onclick>
                                     </item>
+                                    <!-- Lumen: the user's own TMDb v3 API key for the fast search service (lumen_search.py).
+                                         Only "set" / "not set" is ever shown; saving reloads the skin so search switches rows. -->
+                                    <item>
+                                        <label>Fast search: TMDb API key</label>
+                                        <label2>$VAR[Lumen_TMDbKey_State]</label2>
+                                        <icon>special://skin/extras/icons/search.png</icon>
+                                        <onclick>Skin.SetString(Lumen.TMDbKey)</onclick>
+                                        <onclick>ClearProperty(Lumen.S.Error,Home)</onclick>
+                                        <onclick>ReloadSkin()</onclick>
+                                    </item>
                                     <item>
                                         <label>$LOCALIZE[31434]</label>
                                         <label2>skin.lumen</label2>

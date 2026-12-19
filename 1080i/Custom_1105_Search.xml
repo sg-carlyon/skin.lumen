@@ -2,6 +2,8 @@
 <window type="window" id="1105">
     <!-- Lumen: the search box's keyboard flag (DialogKeyboard.xml) never outlives the search screen -->
     <onunload>ClearProperty(Lumen.SearchBoxFocus,Home)</onunload>
+    <!-- Lumen search service (extras/scripts/lumen_search.py); a copy that's already running carries on and this one exits -->
+    <onload condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey))">RunScript(special://skin/extras/scripts/lumen_search.py)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath))">SetProperty(TMDbHelper.UserDiscover.FolderPath,plugin://plugin.video.themoviedb.helper/?info=discover&amp;with_id=True&amp;tmdb_type=movie,Home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath))">SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,$LOCALIZE[467] $LOCALIZE[342],Home)</onload>
 

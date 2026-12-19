@@ -110,6 +110,7 @@
                         <include>Search_Info_Panel</include>
                         <include>Search_No_Results</include>
                         <include>Lumen_Search_Recent_Hint</include>
+                        <include>Lumen_Search_Service_Error</include>
                     </control>
 
                     <include content="Hub_VertMenu" condition="Skin.HasSetting(HomeSwitcher.Vertical)">
@@ -413,6 +414,7 @@
                 <!-- <visible>[[Integer.IsEqual(Container(601).NumItems,0) + String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Combined)] | [String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard) + Integer.IsEqual(Container(602).NumItems,0)]]</visible> -->
 
                 <visible>!String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
+                <visible>String.IsEmpty(Skin.String(Lumen.TMDbKey)) | [String.IsEmpty(Window(Home).Property(Lumen.S.Busy)) + String.IsEqual(Window(Home).Property(Lumen.S.Query),Control.GetLabel(3000).index(1))]</visible>
                 <visible>[Integer.IsEqual(Container(601).ListItem.Property(widget_numitems),0) + !String.Contains(Container(601).ListItem.Label2,$LOCALIZE[31272]) + String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Combined)] | [String.IsEqual(Skin.String(HomeSwitcher.Search.Mode),Standard) + Integer.IsEqual(Container(602).NumItems,0)]</visible>
                 <animation effect="fade" start="0" end="100" time="400" delay="0" tween="cubic" easing="out">Visible</animation>
                 <control type="label">
@@ -479,10 +481,12 @@
     </include>
     <variable name="Lumen_Search_About_Meta">
         <value condition="!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Year)) | !String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Genre))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Year)]$INFO[Window(Home).Property(TMDbHelper.ListItem.Genre),  ·  ,]$INFO[Window(Home).Property(TMDbHelper.ListItem.Rating),  ·  ★ ,]</value>
+        <value condition="!String.IsEmpty(ListItem.Property(lumen_year)) | !String.IsEmpty(ListItem.Property(lumen_genre))">$INFO[ListItem.Property(lumen_year)]$INFO[ListItem.Property(lumen_genre),  ·  ,]$INFO[ListItem.Property(lumen_rating),  ·  ★ ,]</value>
         <value>$INFO[ListItem.Year]$INFO[ListItem.Genre,  ·  ,]$INFO[ListItem.Rating,  ·  ★ ,]</value>
     </variable>
     <variable name="Lumen_Search_About_Plot">
         <value condition="!String.IsEmpty(Window(Home).Property(TMDbHelper.ListItem.Plot))">$INFO[Window(Home).Property(TMDbHelper.ListItem.Plot)]</value>
+        <value condition="!String.IsEmpty(ListItem.Property(lumen_plot))">$INFO[ListItem.Property(lumen_plot)]</value>
         <value>$INFO[ListItem.Plot]</value>
     </variable>
 
@@ -534,7 +538,15 @@
                 <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),recent)</param>
                 <param name="allowhiddenfocus">true</param>
             </include>
-            <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover)">
+            <!-- Lumen search service: with a TMDb key the results row is fed by extras/scripts/lumen_search.py
+                 (Includes_Lumen_Search.xml); without one it stays on TMDb Helper. Changing the key reloads the skin. -->
+            <include content="Lumen_Search_Service_Widget" condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEmpty(Skin.String(Lumen.TMDbKey))">
+                <param name="id">501</param>
+                <param name="include">$PARAM[include]</param>
+                <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
+                <param name="allowhiddenfocus">true</param>
+            </include>
+            <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover) + String.IsEmpty(Skin.String(Lumen.TMDbKey))">
                 <param name="id">501</param>
                 <param name="content">$VAR[Lumen_Search_Results_Path]</param>
                 <param name="include">$PARAM[include]</param>
@@ -542,7 +554,8 @@
                 <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
                 <param name="allowhiddenfocus">true</param>
             </include>
-            <include>$PARAM[include_search]</include>
+            <!-- with the search service on, skip the generated rows: they load on every letter but Lumen never shows them -->
+            <include condition="String.IsEmpty(Skin.String(Lumen.TMDbKey))">$PARAM[include_search]</include>
 
             <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover)">
                 <param name="id">550</param>

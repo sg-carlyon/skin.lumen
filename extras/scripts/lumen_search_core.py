@@ -48,6 +48,13 @@ class TMDb:
         data = self._get('/3/search/%s?%s' % (kind, urlencode(params)))
         return [convert(kind, r) for r in data.get('results') or [] if r.get('id')]
 
+    def original_language(self, kind, tmdb_id):
+        """One title's original language ('en', 'ja', ...), for the suggestion chips' English-only rule."""
+        if kind not in KINDS:
+            raise ValueError(kind)
+        data = self._get('/3/%s/%d?%s' % (kind, int(tmdb_id), urlencode({'api_key': self.api_key})))
+        return data.get('original_language') or ''
+
     def _get(self, path):
         with self._lock:
             for attempt in (1, 2):              # a kept-open connection may have been closed by the server
@@ -97,6 +104,7 @@ def convert(kind, r):
         'poster': (IMAGE_BASE + 'w342' + poster) if poster else '',
         'fanart': (IMAGE_BASE + 'w1280' + backdrop) if backdrop else '',
         'genre_ids': r.get('genre_ids') or [],
+        'lang': r.get('original_language') or '',
     }
 
 

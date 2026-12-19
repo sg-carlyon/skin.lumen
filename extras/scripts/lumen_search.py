@@ -9,6 +9,7 @@ row (Lumen_Search_Results_Row) shows:
     Lumen.S.Count, Lumen.S.Query, Lumen.S.Kind     - written last, so a half-written set never shows
     Lumen.S.Busy                                   - a search for the box's text is in flight
     Lumen.S.Error                                  - "key" (TMDb rejected the key), "net" (no answer)
+It also runs the suggestion chips under the search box (lumen_suggest.py: Lumen.C.* properties).
 It stays warm for 10 minutes after the search screen closes, then exits and clears its properties.
 
 The TMDb v3 API key is the user's own, in Skin.String(Lumen.TMDbKey). Without one this script exits at once
@@ -26,6 +27,7 @@ import xbmcgui
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lumen_search_core as core  # noqa: E402
+import lumen_suggest as suggest  # noqa: E402
 
 MAX_ITEMS = 20
 POLL = 0.1
@@ -108,6 +110,7 @@ class Searcher(threading.Thread):
         self.tmdb, self.cache, self.on_done = tmdb, cache, on_done
         self.jobs = queue.Queue()
         self.stopping = False
+        self.learn = None                # called with every fresh result list (the chips learn languages from it)
 
     def submit(self, kind, query):
         while True:                      # drop older waiting requests: only the latest matters
@@ -130,6 +133,8 @@ class Searcher(threading.Thread):
             try:
                 results = core.rank(query, self.tmdb.search(kind, query))
                 self.cache.put(kind, query, results)          # errors are never cached
+                if self.learn:
+                    self.learn(results)
                 log('%s %r: %d results from TMDb in %.2fs' % (kind, query, len(results), time.time() - t0))
                 self.on_done(kind, query, None)
             except core.TMDbError as e:
@@ -161,7 +166,12 @@ def main():
         state['done'].set()
 
     searcher = Searcher(core.TMDb(key), cache, on_done)
+    suggester = suggest.Suggester(key, monitor)
+    searcher.learn = suggester.learn
+    chips = suggest.ChipPublisher()
+    chip_key = None
     searcher.start()
+    suggester.start()
     log('started')
     left_at = None
     key_checked = time.time()
@@ -173,6 +183,7 @@ def main():
             if not xbmc.getCondVisibility('Window.IsVisible(1105)'):
                 left_at = left_at or time.time()
                 debounce.reset()
+                HOME.clearProperty('Lumen.C.Pick')                 # a pick never carries over to the next visit
                 if time.time() - left_at > LINGER:
                     break
                 continue
@@ -181,13 +192,23 @@ def main():
                 key_checked = time.time()
                 if xbmc.getInfoLabel('Skin.String(Lumen.TMDbKey)').strip() != key:
                     break
+            pick = suggest.take_pick()
+            if pick:                                      # a chip was picked: it becomes the search text
+                suggest.put_in_search_box(pick)
+                continue
             kind = current_kind()
             text = xbmc.getInfoLabel('Control.GetLabel(3000).index(1)').strip()
             if not text:
                 publisher.clear()
+                chips.clear()
+                chip_key = None
                 HOME.clearProperty(P + 'Busy')
                 debounce.reset()
                 continue
+            if (kind, text) != chip_key or suggester.changed.is_set():   # local, so no waiting for a pause
+                suggester.changed.clear()
+                chips.show(text, suggester.labels(kind, text))
+                chip_key = (kind, text)
             hit = cache.get(kind, text)
             if hit is not None:                           # typed or backspaced to something already searched
                 publisher.show(kind, text, hit)
@@ -208,8 +229,10 @@ def main():
                     HOME.clearProperty(P + 'Error')
     finally:
         searcher.stop()
+        suggester.stop()
         if HOME.getProperty(P + 'Owner') == me:
             publisher.clear()
+            chips.clear()
             for name in ('Owner', 'Heartbeat', 'Busy', 'Kind'):
                 HOME.clearProperty(P + name)
         log('stopped')

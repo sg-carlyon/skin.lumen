@@ -186,7 +186,9 @@
     <variable name="Lumen_Search_Results_Path">
         <!-- Lumen: TMDb's real title search (best match first: "cars" gives Cars, Cars 2, Cars 3), not Discover's loose
              keyword match (which put Godzilla x Kong first). Films or TV as chosen by the Movies / TV shows pill. -->
-        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1))">plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=$VAR[Lumen_Recent_Kind]$INFO[Control.GetLabel(3000).index(1),&amp;query=,]</value>
+        <!-- The typed text is URL-encoded first (Search_Term_DoubleEncoder, as Arctic Fuse's own TMDb rows do), so
+             "Tom & Jerry" isn't cut off at the "&" and #, ?, + and % search as typed. -->
+        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1)) + !String.IsEmpty(Container(320).ListItem.Label) + !String.IsEmpty(Container(310).ListItem.Label) + !Container(320).IsUpdating + !Container(310).IsUpdating">plugin://plugin.video.themoviedb.helper/?info=search&amp;tmdb_type=$VAR[Lumen_Recent_Kind]&amp;query=$INFO[Container(320).ListItem.Label]</value>
         <value></value>
     </variable>
 

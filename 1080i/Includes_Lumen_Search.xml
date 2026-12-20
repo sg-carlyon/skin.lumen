@@ -18,17 +18,20 @@
                 <param name="id">$PARAM[id]</param>
                 <top>510</top>
                 <bottom>-40</bottom>
-                <onup>601</onup>
+                <!-- Lumen D-pad: up goes back the way down came (chips, else the search box), Back returns to the box,
+                     and down stays on the titles (the bumper dialog only belongs to the vertical home layout). -->
+                <onup>SetFocus($VAR[Lumen_Search_Results_OnUp])</onup>
                 <include content="Action_Widget_OnBack">
                     <param name="id">$PARAM[id]</param>
                     <param name="grouplistid">500</param>
-                    <param name="refocus">SetFocus(601)</param>
+                    <param name="refocus">SetFocus(3000)</param>
                     <param name="enable">!Player.HasMedia</param>
                 </include>
                 <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus($PARAM[id]))</onback>
                 <onback condition="Player.HasMedia">309</onback>
                 <include>Hub_Grouplist_OnLeftRight</include>
-                <ondown>ActivateWindow(1180)</ondown>
+                <ondown condition="Skin.HasSetting(HomeSwitcher.Vertical)">ActivateWindow(1180)</ondown>
+                <ondown condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$PARAM[id]</ondown>
                 <onfocus>SetProperty(TMDbHelper.WidgetContainer,$PARAM[id])</onfocus>
                 <onfocus>ClearProperty(Background.ShowOverlay,Home)</onfocus>
                 <onfocus>ClearProperty(HomeSwitcher.IsVisible,Home)</onfocus>

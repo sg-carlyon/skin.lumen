@@ -103,20 +103,22 @@
     </include>
 
     <include name="Font_Default">
-        <param name="font_bold">Inter-Bold.ttf</param>
-        <param name="font_regular">Inter-Regular.ttf</param>
-        <param name="font_light">Inter-Light.ttf</param>
+        <!-- Figtree (OFL, fonts/Figtree-OFL.txt), 2026-12-20: friendlier and more open than Inter from the couch. Its
+             lowercase is ~12% shorter than Inter's at the same size, so every size is ~7% up (line widths stay about the same). -->
+        <param name="font_bold">Figtree-Bold.ttf</param>
+        <param name="font_regular">Figtree-Regular.ttf</param>
+        <param name="font_light">Figtree-Light.ttf</param>
         <param name="style_light" />
-        <param name="size_hint">15</param>
-        <param name="size_tiny">21</param>
-        <param name="size_mini">24</param>
-        <param name="size_main">28</param>
-        <param name="size_midi">32</param>
-        <param name="size_head">38</param>
-        <param name="size_huge">43</param>
-        <param name="size_main_x2">56</param>
-        <param name="size_huge_x2">86</param>
-        <param name="size_midi_x2">64</param>
+        <param name="size_hint">16</param>
+        <param name="size_tiny">22</param>
+        <param name="size_mini">26</param>
+        <param name="size_main">30</param>
+        <param name="size_midi">34</param>
+        <param name="size_head">41</param>
+        <param name="size_huge">46</param>
+        <param name="size_main_x2">60</param>
+        <param name="size_huge_x2">92</param>
+        <param name="size_midi_x2">68</param>
 
         <!-- Linespacing -->
         <param name="plot_linespacing_head">1.169</param>

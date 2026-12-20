@@ -26,7 +26,8 @@ jobs:
       - name: Build zip
         run: |
           zip -qr "skin.lumen-$VERSION.zip" skin.lumen \
-            -x 'skin.lumen/.git/*' 'skin.lumen/.github/*' 'skin.lumen/.gitattributes' 'skin.lumen/.gitignore'
+            -x 'skin.lumen/.git/*' 'skin.lumen/.github/*' 'skin.lumen/.gitattributes' 'skin.lumen/.gitignore' \
+            'skin.lumen/docs/*' 'skin.lumen/extras/tools/*'
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

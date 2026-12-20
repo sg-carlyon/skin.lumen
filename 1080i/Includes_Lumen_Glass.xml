@@ -130,6 +130,19 @@
         <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">plugin://plugin.video.pov/?mode=play_media&amp;mediatype=episode&amp;tmdb_id=$VAR[Lumen_ShowTmdbId]&amp;season=$INFO[ListItem.Season]&amp;episode=$INFO[ListItem.Episode]</value>
     </variable>
 
+    <!-- A click on a TMDb Helper film / episode in a list or widget plays straight with POV too (List_Core and the combined
+         views' episode row). TMDb Helper's own play step (placeholder video, then handing over to POV) added about 2.5 s
+         before POV even started looking. Anything else clicks as before: Kodi falls back to its normal click when no
+         onclick condition matches (CGUIBaseContainer::OnClick, HasActionsMeetingCondition). -->
+    <expression name="Exp_Lumen_PlayWithPOV">System.AddonIsEnabled(plugin.video.pov) + !ListItem.IsFolder + String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/?info=play) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]</expression>
+
+    <!-- Rescrape (info page): clear POV's saved results for this title, then a full search with every scraper (disabled
+         ones too) and no quality / size / language filters, always ending on the link list. extras/scripts/lumen_rescrape.py -->
+    <variable name="Lumen_Rescrape_Args">
+        <value condition="String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]">movie,$VAR[Lumen_TmdbId]</value>
+        <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode)">episode,$VAR[Lumen_ShowTmdbId],$INFO[ListItem.Season],$INFO[ListItem.Episode]</value>
+    </variable>
+
     <!-- weather capsule lines. The BOM drops today's low once the morning has passed; OzWeather leaves Daily.1.LowTemperature
          empty then, but Day0.LowTemp turns that into "0". So read the Daily.* values, and after this morning show tonight's low ("Night")
          (the BOM files it as tomorrow's low). Day0 / Day1 stay as the fallback for other weather add-ons. -->

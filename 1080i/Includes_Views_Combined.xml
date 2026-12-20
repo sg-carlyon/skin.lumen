@@ -179,7 +179,8 @@
                         <visible>Container(52$PARAM[id]).ListItem.IsFolder</visible>
                         <onclick condition="Container(53$PARAM[id]).ListItem.IsFolder">Container.Update($INFO[Container(53$PARAM[id]).ListItem.FolderPath])</onclick>
                         <onclick condition="Container(53$PARAM[id]).ListItem.IsFolder">SetFocus(50)</onclick>
-                        <onclick condition="!Container(53$PARAM[id]).ListItem.IsFolder">PlayMedia($ESCINFO[Container(53$PARAM[id]).ListItem.FileNameAndPath])</onclick>
+                        <!-- Lumen: TMDb Helper films / episodes play straight with POV (also set in List_Core; PlayMedia only for the rest) -->
+                        <onclick condition="!Container(53$PARAM[id]).ListItem.IsFolder + ![$EXP[Exp_Lumen_PlayWithPOV]]">PlayMedia($ESCINFO[Container(53$PARAM[id]).ListItem.FileNameAndPath])</onclick>
                         <content sortby="$VAR[View_Combined_SortBy]" target="$VAR[Path_CollectionNode_Target]">$VAR[View_53$PARAM[id]_Content]</content>
                         <onfocus>SetProperty(TMDbHelper.WidgetContainer,53$PARAM[id])</onfocus>
                         <onfocus>ClearProperty(Background.ShowOverlay,Home)</onfocus>

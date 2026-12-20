@@ -910,6 +910,8 @@
         <param name="hidden_button">List_Widget_Row_HiddenButton</param>
         <definition>
             <control type="$PARAM[control]" id="$PARAM[id]">
+                <!-- Lumen: TMDb Helper films / episodes play straight with POV (only matched items; the rest click as before) -->
+                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
                 <nested />
                 <include content="$PARAM[hidden_button]_OnFocus" condition="$PARAM[hidden_button_enabled]">
                     <param name="prefix">$PARAM[hidden_button_prefix]</param>

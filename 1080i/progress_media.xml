@@ -7,6 +7,11 @@
     <defaultcontrol>10</defaultcontrol>
     <!-- drawn above the cover (Custom_1129_Lumen_LoadCover.xml) that hides POV's window swap -->
     <zorder>2</zorder>
+    <!-- the first window fades in over the menu (its opaque room colour used to cut the menu to near-black for a frame
+         before the artwork faded up); POV's second window doesn't fade, the cover underneath already shows the same -->
+    <animation effect="fade" start="0" end="100" time="400" tween="sine" easing="inout" condition="String.IsEmpty(Window(Home).Property(Lumen.PlayPrep))">WindowOpen</animation>
+    <!-- handing over to the video: fade out over the first picture instead of cutting -->
+    <animation effect="fade" start="100" end="0" time="350" tween="sine" easing="inout" condition="Player.HasMedia">WindowClose</animation>
     <onload>SetProperty(Lumen.LoadArt,$INFO[Window.Property(tikiskins.source_progress.fanart)],Home)</onload>
     <onload>SetProperty(Lumen.LoadLogo,$INFO[Window.Property(tikiskins.source_progress.clearlogo)],Home)</onload>
     <onload>SetProperty(Lumen.LoadYear,$INFO[Window.Property(tikiskins.source_progress.year)],Home)</onload>
@@ -24,6 +29,16 @@
     <onunload>CancelAlarm(lumen_playprep,true)</onunload>
     <onunload>AlarmClock(lumen_playprep,ClearProperty(Lumen.PlayPrep,Home),00:08,silent)</onunload>
     <controls>
+        <!-- POV writes its live text into id 2000. Kodi clears a text box when it is given new text and only rebuilds it
+             when the box itself is next processed, so anything reading Control.GetLabel(2000) before that saw it empty:
+             the detail line (and the step dots) blinked on every update while finding links. The box is first in the
+             window, so it rebuilds before anything reads it, and it is visible with transparent text (a hidden control
+             isn't processed). Everything on screen shows a copy of it. -->
+        <control type="textbox" id="2000">
+            <left>460</left><top>680</top><width>1000</width><height>170</height>
+            <font>font_mini</font>
+            <textcolor>00FFFFFF</textcolor>
+        </control>
         <!-- room + artwork -->
         <control type="image">
             <texture colordiffuse="FF07090C">common/white.png</texture>
@@ -152,12 +167,13 @@
             </control>
         </control>
 
-        <!-- Lumen: "Starting" - the player is opening and the TV is about to change resolution / refresh rate. Everything
-             fades to black except the logo, so the switch (the TV blanks while it re-syncs) happens on a black screen
-             instead of showing the loading screen jump or rescale part-way -->
+        <!-- Lumen: "Starting" with Kodi's refresh-rate switching on - the TV is about to change mode. Everything fades to
+             black except the logo, so the switch (the TV blanks while it re-syncs) happens on a black screen instead of
+             showing the loading screen jump or rescale part-way. Off by default: the NUC plays at the desktop's 4K60
+             (no switch), so the loading screen stays up until the picture. Turn on with Skin.SetBool(Lumen.RefreshSwitchCover). -->
         <control type="group">
-            <visible>!String.IsEmpty(Window.Property(tikiskins.source_progress.title)) + $EXP[Exp_Lumen_Load_Start]</visible>
-            <animation effect="fade" start="0" end="100" time="500" tween="sine" easing="out">Visible</animation>
+            <visible>Skin.HasSetting(Lumen.RefreshSwitchCover) + !String.IsEmpty(Window.Property(tikiskins.source_progress.title)) + $EXP[Exp_Lumen_Load_Start]</visible>
+            <animation effect="fade" start="0" end="100" time="800" tween="sine" easing="inout">Visible</animation>
             <control type="image">
                 <texture colordiffuse="FF000000">common/white.png</texture>
             </control>
@@ -193,11 +209,12 @@
                 <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title))</visible>
             </control>
         </control>
-        <control type="textbox" id="2000">
+        <control type="textbox">
             <left>460</left><top>680</top><width>1000</width><height>170</height>
             <align>center</align>
             <font>font_mini</font>
             <textcolor>E6FFFFFF</textcolor>
+            <label>$INFO[Control.GetLabel(2000)]</label>
             <visible>String.IsEmpty(Window.Property(tikiskins.source_progress.title)) | String.IsEqual(Window.Property(tikiskins.source_progress.buttons),true)</visible>
         </control>
 

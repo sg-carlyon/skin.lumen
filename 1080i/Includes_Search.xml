@@ -131,23 +131,29 @@
         <param name="visible">true</param>
         <param name="allowhiddenfocus">false</param>
         <param name="autoscroll">false</param>
+        <param name="results">false</param>
+        <param name="refocus">SetFocus(601)</param>
         <definition>
             <include content="$PARAM[include]">
                 <param name="id">$PARAM[id]</param>
                 <top>510</top>
                 <bottom>-40</bottom>
-                <onup>601</onup>
+                <!-- Lumen D-pad: the results row goes up the way down came and Back returns to the box; the recent row
+                     keeps its selector (it holds "Clear recent searches"). Down stays on the row outside the vertical layout. -->
+                <onup condition="$PARAM[results]">SetFocus($VAR[Lumen_Search_Results_OnUp])</onup>
+                <onup condition="![$PARAM[results]]">601</onup>
                 <include content="Action_Widget_OnBack">
                     <param name="id">$PARAM[id]</param>
                     <param name="grouplistid">500</param>
-                    <param name="refocus">SetFocus(601)</param>
+                    <param name="refocus">$PARAM[refocus]</param>
                     <param name="enable">!Player.HasMedia</param>
                 </include>
                 <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus($PARAM[id]))</onback>
                 <onback condition="Player.HasMedia">309</onback>
 
                 <include>Hub_Grouplist_OnLeftRight</include>
-                <ondown>ActivateWindow(1180)</ondown>
+                <ondown condition="Skin.HasSetting(HomeSwitcher.Vertical)">ActivateWindow(1180)</ondown>
+                <ondown condition="!Skin.HasSetting(HomeSwitcher.Vertical)">$PARAM[id]</ondown>
                 <onfocus>SetProperty(TMDbHelper.WidgetContainer,$PARAM[id])</onfocus>
                 <onfocus>ClearProperty(Background.ShowOverlay,Home)</onfocus>
                 <onfocus>ClearProperty(HomeSwitcher.IsVisible,Home)</onfocus>
@@ -184,6 +190,12 @@
         <value>tv</value>
     </variable>
     <expression name="Exp_Lumen_HasRecent">[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]</expression>
+
+    <!-- Lumen: where Up (and the chips' row) leads from the results: the suggestion chips when they show, else the box -->
+    <variable name="Lumen_Search_Results_OnUp">
+        <value condition="Control.IsVisible(3010) + Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.C.Count),1) + !String.IsEmpty(Control.GetLabel(3000).index(1))">3010</value>
+        <value>3000</value>
+    </variable>
 
     <variable name="Lumen_Search_Results_Path">
         <!-- Lumen: TMDb's real title search (best match first: "cars" gives Cars, Cars 2, Cars 3), not Discover's loose
@@ -554,6 +566,8 @@
                 <param name="target">videos</param>
                 <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
                 <param name="allowhiddenfocus">true</param>
+                <param name="results">true</param>
+                <param name="refocus">SetFocus(3000)</param>
             </include>
             <!-- with the search service on, skip the generated rows: they load on every letter but Lumen never shows them -->
             <include condition="String.IsEmpty(Skin.String(Lumen.TMDbKey))">$PARAM[include_search]</include>

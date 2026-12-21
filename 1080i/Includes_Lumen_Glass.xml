@@ -387,6 +387,13 @@
             <animation effect="fade" start="100" end="0" time="300" tween="sine" easing="in">WindowClose</animation>
             <animation effect="zoom" start="100" end="96" center="960,540" time="300" tween="sine" easing="in">WindowClose</animation>
 
+            <!-- Lumen: the home is drawn on a 1920-wide stage. Kodi gives this skin a narrower coordinate space on
+                 non-16:9 screens (16:10 laptops get 1728), so the stage is centred and the corner group below is
+                 pinned to the right edge. On a 16:9 TV both sit exactly where they always did. -->
+            <control type="group">
+                <centerleft>50%</centerleft>
+                <width>1920</width>
+
             <!-- room, glow in the focused item's colour, glass floor and its lit edge, colour pool -->
             <control type="image">
                 <width>1920</width><height>1080</height>
@@ -689,6 +696,8 @@
                 </control>
             </control>
 
+            </control>
+
             <include>Lumen_Glass_Corner</include>
 
             <!-- nothing focusable above or below the menu yet: send up/down straight back to it -->
@@ -731,6 +740,8 @@
 
     <include name="Lumen_Glass_Corner">
         <control type="group">
+            <right>0</right>
+            <width>1920</width>
             <!-- chips: right-aligned against the capsule, top-aligned with it, clear of the artwork -->
             <control type="grouplist">
                 <left>585</left><top>50</top><width>620</width><height>90</height>

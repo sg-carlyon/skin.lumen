@@ -115,7 +115,7 @@
     <timer>
         <name>lumen_busy_done</name>
         <description>The next screen is up: clear the busy capsule and take clicks again.</description>
-        <start reset="true">!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + [Window.IsVisible(progress_media.xml) | Window.IsVisible(1129) | Window.IsActive(fullscreenvideo) | Window.IsVisible(sources_results.xml) | Window.IsVisible(selectdialog) | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog) | Window.IsVisible(contextmenu) | [String.IsEqual(Window(Home).Property(Lumen.Busy),info) + [Window.IsVisible(movieinformation) | String.IsEmpty(Window(Home).Property(Lumen.S.OpenInfo))]] | [String.IsEqual(Window(Home).Property(Lumen.Busy),open) + Window.IsActive(videos) + Integer.IsGreater(Container.NumItems,0) + !Window.IsVisible(busydialog)]]</start>
+        <start reset="true">!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + [Window.IsVisible(progress_media.xml) | Window.IsVisible(1129) | Window.IsActive(fullscreenvideo) | Window.IsVisible(sources_results.xml) | Window.IsVisible(selectdialog) | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog) | Window.IsVisible(contextmenu) | [String.IsEqual(Window(Home).Property(Lumen.Busy),info) + [Window.IsVisible(movieinformation) | [String.IsEmpty(Window(Home).Property(Lumen.S.OpenInfo)) + String.IsEmpty(Window(Home).Property(Lumen.S.Open)) + String.IsEmpty(Window(Home).Property(Lumen.S.Opening))]]] | [String.IsEqual(Window(Home).Property(Lumen.Busy),open) + Window.IsActive(videos) + Integer.IsGreater(Container.NumItems,0) + !Window.IsVisible(busydialog)]]</start>
         <stop>String.IsEmpty(Window(Home).Property(Lumen.Busy))</stop>
         <onstart>ClearProperty(Lumen.Busy,Home)</onstart>
     </timer>

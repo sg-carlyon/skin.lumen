@@ -14,8 +14,7 @@ Recently searched (2026-12-26), so the search screen starts no add-on per pick:
     Lumen.R.<n>.Id / Type / Title / ... , Lumen.R.Count  - the current kind's recent picks (recent_search.json)
     Lumen.S.Picked = <type>:<id>   (set by a result's onclick) - put that title first in Recently searched
     Lumen.S.Cmd = clear:<movie|tv> ("Clear recent searches")
-    Lumen.S.Prefetch = <tmdb id>   - the film highlighted for a moment: the hidden list 508 loads its details now,
-                                     so Select opens the info page at once
+    Lumen.S.Open = <type>:<id>     - open that title's page (lumen_pages.py); a title highlighted for a moment is loaded ahead
     Lumen.S.ClearBox (set when the screen opens from Home) - empty the box, ready to type
     Lumen.S.FocusFirst             - after a chip pick: the first result takes focus when it shows (Timers.xml)
 It stays warm for 30 minutes after the search screen closes, then exits and clears its properties.
@@ -36,6 +35,7 @@ import xbmcgui
 import xbmcvfs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lumen_pages  # noqa: E402
 import lumen_search_core as core  # noqa: E402
 import lumen_suggest as suggest  # noqa: E402
 
@@ -46,7 +46,7 @@ HEARTBEAT_STALE = 2.0   # another copy is alive if its heartbeat is newer than t
 HOME = xbmcgui.Window(10000)
 P = 'Lumen.S.'
 R = 'Lumen.R.'
-DWELL = 0.5             # a film highlighted this long gets its details loaded ahead (Lumen.S.Prefetch)
+DWELL = 0.25            # a title highlighted this long gets its page loaded ahead
 RECENT_DIR = 'special://profile/addon_data/skin.lumen/'
 RECENT_FILE = RECENT_DIR + 'recent_search.json'
 
@@ -256,6 +256,7 @@ def main():
     suggester = suggest.Suggester(key, monitor)
     searcher.learn = suggester.learn
     backfill = Backfill(key)
+    pages = lumen_pages.Pages(key)
     chips = suggest.ChipPublisher()
     chip_key = None
     left_at = None
@@ -300,8 +301,9 @@ def main():
             if changed:
                 save_recents(recents)
                 recent_version += 1
+            page_open = pages.tick()
             if not xbmc.getCondVisibility('Window.IsVisible(1105)'):
-                left_at = left_at or time.time()
+                left_at = time.time() if page_open else left_at or time.time()   # a show page keeps the service alive
                 debounce.reset()
                 dwell_id = None
                 HOME.clearProperty('Lumen.C.Pick')                 # a pick never carries over to the next visit
@@ -335,17 +337,16 @@ def main():
                 if suggest.put_in_search_box(pick):       # and its first result takes focus once it shows
                     HOME.setProperty(P + 'FocusFirst', '1')
                 continue
-            # --- a film highlighted for a moment: load its details now (hidden list 508), so Select opens at once
+            # --- a title highlighted for a moment: load its page now, so Select opens it at once
             focus = xbmc.getInfoLabel('System.CurrentControlID')
             if focus in ('501', '509'):
-                fid = xbmc.getInfoLabel('Container(%s).ListItem.Property(tmdb_id)' % focus)
-                if xbmc.getInfoLabel('Container(%s).ListItem.Property(tmdb_type)' % focus) != 'movie':
-                    fid = None
-                if fid != dwell_id:
-                    dwell_id, dwell_since = fid, now
-                elif fid and now - dwell_since >= DWELL and HOME.getProperty(P + 'Prefetch') != fid \
-                        and not xbmc.getCondVisibility('Container(508).IsUpdating'):   # one lookup at a time
-                    HOME.setProperty(P + 'Prefetch', fid)
+                item = 'Container(%s).ListItem.Property(tmdb_%%s)' % focus
+                here = (xbmc.getInfoLabel(item % 'type'), xbmc.getInfoLabel(item % 'id'))
+                if here != dwell_id:
+                    dwell_id, dwell_since = here, now
+                elif dwell_since and now - dwell_since >= DWELL and here[0] in core.KINDS and here[1].isdigit():
+                    dwell_since = 0.0                      # once per stop
+                    pages.worker.prefetch(*here)
             else:
                 dwell_id = None
             text = xbmc.getInfoLabel('Control.GetLabel(3000).index(1)').strip()
@@ -364,7 +365,10 @@ def main():
                 chip_key = (kind, text)
             hit = cache.get(kind, text)
             if hit is not None:                           # typed or backspaced to something already searched
+                fresh = publisher.shown != (kind, text, id(hit))
                 publisher.show(kind, text, hit)
+                if fresh and hit:                          # the top result is the likeliest pick: have its page ready
+                    pages.worker.prefetch(kind, hit[0]['id'])
                 HOME.clearProperty(P + 'Busy')
                 debounce.update(kind + '\n' + text)
                 continue
@@ -384,11 +388,12 @@ def main():
         searcher.stop()
         suggester.stop()
         backfill.stop()
+        pages.stop()
         if HOME.getProperty(P + 'Owner') == me:
             publisher.clear()
             recent_pub.clear()
             chips.clear()
-            for name in ('Owner', 'Heartbeat', 'Busy', 'Kind', 'Prefetch', 'FocusFirst', 'ClearBox'):
+            for name in ('Owner', 'Heartbeat', 'Busy', 'Kind', 'FocusFirst', 'ClearBox'):
                 HOME.clearProperty(P + name)
         log('stopped')
 

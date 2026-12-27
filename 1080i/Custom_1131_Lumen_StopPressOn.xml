@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen: Back / Esc pressed in full-screen video (the setting went on). Draws nothing and takes no input.
+     zz-lumen-keys.xml maps both keys there to Skin.ToggleSetting(Lumen.StopPress): a keymap can run one builtin and has no
+     conditions, so each press flips the setting. Lumen.StopSeen follows it, and a difference between the two is a press.
+     First press: "Press Back again to stop" for 3 s (Lumen.StopArmed, Timers.xml lumen_stop_disarm); a second press in that time
+     stops playback. This was a skin timer, but Kodi looks at timers only twice a second: two quick presses cancelled each other
+     out, or left the timer waiting so that the next film needed an extra press. A dialog's visible condition is checked every
+     frame. One dialog per direction, so each has closed again before its next turn. -->
+<window type="dialog" id="1131">
+    <visible>Skin.HasSetting(Lumen.StopPress) + String.IsEmpty(Window(Home).Property(Lumen.StopSeen))</visible>
+    <onload condition="Player.HasMedia + !String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">PlayerControl(Stop)</onload>
+    <onload condition="!String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">ClearProperty(Lumen.StopArmed,Home)</onload>
+    <onload condition="Player.HasVideo + String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">SetProperty(Lumen.StopArmed,1,Home)</onload>
+    <onload>SetProperty(Lumen.StopSeen,1,Home)</onload>
+    <controls>
+    </controls>
+</window>

@@ -400,6 +400,8 @@ class Pages:
             # Back or Home meanwhile: don't pull the user into a page they left
             if visible(ORIGINS.get(self.origin, ORIGINS[''])) and HOME.getProperty('Lumen.Busy'):
                 self.open(kind, tmdb_id, page)
+            else:
+                log('%s %s not opened: the list was left' % (kind, tmdb_id))
             HOME.clearProperty('Lumen.S.Opening')
         return self.watch_window()
 

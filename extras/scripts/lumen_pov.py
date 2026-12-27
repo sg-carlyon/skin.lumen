@@ -13,7 +13,9 @@ import xbmc
 import xbmcgui
 
 POV = 'plugin://plugin.video.pov/'
-STALE = 2.0                     # the service writes its heartbeat ten times a second
+STALE = 8.0                     # the service writes its heartbeat ten times a second, but Kodi can hold it up for 2-3 s (a video stopping)
+LATE = 3.5                      # each press starts Python anew: with Kodi busy, a repeat press got here 2.8 s after the first, when the
+                                # lock was gone again, and started a second POV run
 
 
 def service_alive(home, now=None):
@@ -27,18 +29,31 @@ def in_pov_list():
     return xbmc.getCondVisibility('Window.IsActive(videos)') and xbmc.getInfoLabel('Container.FolderPath').startswith(POV)
 
 
+def in_show_list():
+    """A list of shows is on screen. Not when Kodi asks for a season page itself: reopening the window where it was left (still empty then),
+    or Back from POV's own episode page. Those need POV's page, or the user gets an empty window."""
+    path = xbmc.getInfoLabel('Container.FolderPath')
+    return (in_pov_list() and 'mode=build_season_list' not in path and 'mode=build_episode_list' not in path
+            and xbmc.getCondVisibility('Integer.IsGreater(Container.NumItems,0)'))
+
+
 def take_show(home, handle, params):
     tmdb_id = params.get('tmdb_id', '')
     if handle < 0 or 'lumen' in params or params.get('season', 'all') != 'all' or not tmdb_id.isdigit():
         return False
-    if not service_alive(home) or not in_pov_list():
+    alive, listed = service_alive(home), in_show_list()
+    if not alive or not listed:
+        xbmc.log("[lumen_pov] show %s: POV's own page (service %s, POV list %s)" % (tmdb_id, alive, listed), xbmc.LOGINFO)
         return False
-    if not home.getProperty('Lumen.Busy'):              # pressed again while it opens: the first press counts
+    if home.getProperty('Lumen.Busy'):                  # pressed again while it opens: the first press counts
+        xbmc.log('[lumen_pov] show %s ignored: %s is starting' % (tmdb_id, home.getProperty('Lumen.Busy')), xbmc.LOGINFO)
+    else:
         home.setProperty('Lumen.BusyTitle', xbmc.getInfoLabel('ListItem.Label'))
         home.setProperty('Lumen.BusySub', '')
         home.setProperty('Lumen.S.OpenFor', 'videos')
+        home.setProperty('Lumen.S.Opening', '1')        # before Busy: the busy timer ends it once Open and Opening are empty
+        home.setProperty('Lumen.Busy', 'page')          # before Open: without it the service takes the pick as given up
         home.setProperty('Lumen.S.Open', 'tv:' + tmdb_id)
-        home.setProperty('Lumen.Busy', 'page')          # last: the busy timer ends it once Open and Opening are empty
     import xbmcplugin
     xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)
     return True
@@ -46,9 +61,15 @@ def take_show(home, handle, params):
 
 def take_play(home, params):
     """True: drop this run. Only picks made in a POV list are looked at; Play on the info page has its own lock."""
-    if not in_pov_list() or xbmc.getCondVisibility('System.HasActiveModalDialog | Player.HasMedia'):
-        return False
     pick = ':'.join(params.get(k, '') for k in ('mediatype', 'tmdb_id', 'season', 'episode'))
+    if not in_pov_list():
+        return False
+    last, _, at = home.getProperty('Lumen.LastPick').partition('|')
+    if last == pick and (time.time() - float(at or 0) < LATE or xbmc.getCondVisibility('Window.IsVisible(progress_media.xml)')):
+        xbmc.log('[lumen_pov] pressed again, came late: ignored', xbmc.LOGINFO)
+        return True
+    if xbmc.getCondVisibility('System.HasActiveModalDialog | Player.HasMedia'):
+        return False
     if home.getProperty('Lumen.Busy'):
         if home.getProperty('Lumen.BusyBy') == pick:
             home.setProperty('Lumen.BusyNudge', '1')
@@ -58,6 +79,7 @@ def take_play(home, params):
     episode = params.get('mediatype') == 'episode'
     home.setProperty('Lumen.BusyTitle', xbmc.getInfoLabel('ListItem.TVShowTitle' if episode else 'ListItem.Title') or xbmc.getInfoLabel('ListItem.Label'))
     home.setProperty('Lumen.BusySub', 'S%s E%s' % (params.get('season'), params.get('episode')) if episode else xbmc.getInfoLabel('ListItem.Year'))
+    home.setProperty('Lumen.LastPick', '%s|%.2f' % (pick, time.time()))
     home.setProperty('Lumen.BusyBy', pick)              # cleared with Lumen.Busy (Timers.xml)
     home.setProperty('Lumen.Busy', 'play')
     xbmc.log('[lumen_pov] play', xbmc.LOGINFO)

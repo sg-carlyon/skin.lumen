@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
-    <onload>RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-splash.json,use_rules=True,"hub_1101_available=$EXP[Exp_Hub_1101_Available]","hub_1102_available=$EXP[Exp_Hub_1102_Available]","hub_1103_available=$EXP[Exp_Hub_1103_Available]","hub_1104_available=$EXP[Exp_Hub_1104_Available]","hub_1106_available=$EXP[Exp_Hub_1106_Available]","hub_1107_available=$EXP[Exp_Hub_1107_Available]","hub_1108_available=$EXP[Exp_Hub_1108_Available]","hub_1109_available=$EXP[Exp_Hub_1109_Available]")</onload>
+    <!-- Lumen: these two scripts are start-up work (the splash; rebuilding the shortcut files after a skin update), but Arctic Fuse 3 ran
+         both on every visit to Home. On the NUC they take 3-11 s of Python and hold up whatever is picked next (POV's loading
+         screen came after 4-9 s instead of 1.4 s). Now: the first visit after Kodi starts, or while a splash / rebuild is
+         pending (the shortcut dialogs 1115 / 1116 stamp Shortcuts.RebuildDateTime; Lumen.BuiltFor is the stamp last built). -->
+    <onload condition="String.IsEmpty(Window(Home).Property(Lumen.HomeReady)) | !String.IsEmpty(Window(1198).Property(SplashIsVisible))">RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-splash.json,use_rules=True,"hub_1101_available=$EXP[Exp_Hub_1101_Available]","hub_1102_available=$EXP[Exp_Hub_1102_Available]","hub_1103_available=$EXP[Exp_Hub_1103_Available]","hub_1104_available=$EXP[Exp_Hub_1104_Available]","hub_1106_available=$EXP[Exp_Hub_1106_Available]","hub_1107_available=$EXP[Exp_Hub_1107_Available]","hub_1108_available=$EXP[Exp_Hub_1108_Available]","hub_1109_available=$EXP[Exp_Hub_1109_Available]")</onload>
     <include>Action_BuildViews</include>
     <onload>Skin.SetString(TMDbHelper.Corner.Radius,20)</onload>
     <onload>Skin.SetString(TMDbHelper.UseLocalWindowIDs,10000|11101|11102|11103|11104|11105|11106|11107|11108|11109)</onload>
     <include>Action_ButtonMenu_Onload</include>
-    <include condition="!$EXP[Exp_ViewTypes_RebuildPending]">Action_BuildShortcuts_OnLoad</include>
+    <include condition="!$EXP[Exp_ViewTypes_RebuildPending]" content="Action_BuildShortcuts_OnLoad">
+        <param name="condition">String.IsEmpty(Window(Home).Property(Lumen.HomeReady)) | !String.IsEqual(Window(Home).Property(Lumen.BuiltFor),Skin.String(Shortcuts.RebuildDateTime))</param>
+    </include>
     <include>skinvariables-homewidgets-standard-onunload</include>
 
     <include content="Hub_Onload">
@@ -26,6 +32,8 @@
     <onload condition="!Skin.HasSetting(Lumen.ClassicHome)">SetFocus(9100)</onload>
     <onload condition="!Skin.HasSetting(Lumen.ClassicHome) + String.IsEmpty(Window(Home).Property(Lumen.Started))">SetFocus(9100,0,absolute)</onload>
     <onload condition="!Skin.HasSetting(Lumen.ClassicHome)">SetProperty(Lumen.Started,1,Home)</onload>
+    <onload>SetProperty(Lumen.HomeReady,1,Home)</onload>
+    <onload>SetProperty(Lumen.BuiltFor,$INFO[Skin.String(Shortcuts.RebuildDateTime)],Home)</onload>
 
     <controls>
         <include content="Hub_Window" condition="Skin.HasSetting(Lumen.ClassicHome)">

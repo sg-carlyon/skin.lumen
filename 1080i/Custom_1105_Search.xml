@@ -2,8 +2,13 @@
 <window type="window" id="1105">
     <!-- Lumen: the search box's keyboard flag (DialogKeyboard.xml) never outlives the search screen -->
     <onunload>ClearProperty(Lumen.SearchBoxFocus,Home)</onunload>
-    <!-- Lumen search service (extras/scripts/lumen_search.py); a copy that's already running carries on and this one exits -->
-    <onload condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey))">RunScript(special://skin/extras/scripts/lumen_search.py)</onload>
+    <!-- Lumen search service (extras/scripts/lumen_search.py). It stays running for 30 minutes after the screen closes,
+         so only start it when no copy is alive (each start costs ~1 s of Python start-up on the NUC). -->
+    <onload condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + String.IsEmpty(Window(Home).Property(Lumen.S.Owner))">RunScript(special://skin/extras/scripts/lumen_search.py)</onload>
+    <!-- Opened afresh (from Home or a hub): an empty box with focus, ready to type (the service empties it). Coming back
+         from a result - a show's seasons, or something played from there - keeps the text and the place. -->
+    <onload condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + !Window.Previous(videos) + !Window.Previous(fullscreenvideo)">SetProperty(Lumen.S.ClearBox,1,Home)</onload>
+    <onload condition="!Window.Previous(videos) + !Window.Previous(fullscreenvideo)">SetFocus(3000)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath))">SetProperty(TMDbHelper.UserDiscover.FolderPath,plugin://plugin.video.themoviedb.helper/?info=discover&amp;with_id=True&amp;tmdb_type=movie,Home)</onload>
     <onload condition="String.IsEmpty(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath))">SetProperty(TMDbHelper.UserDiscover.FolderPath.Name,$LOCALIZE[467] $LOCALIZE[342],Home)</onload>
 

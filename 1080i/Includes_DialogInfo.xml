@@ -1670,9 +1670,13 @@
                         <param name="control">button</param>
                         <label>$VAR[Label_DialogInfo_PlayButton]</label>
                         <onfocus>ClearProperty(DialogInfo.ArtworkView)</onfocus>
-                        <!-- Lumen: TMDb Helper films / episodes play straight with POV (no placeholder video, one refresh rate change) -->
-                        <onclick condition="System.AddonIsEnabled(plugin.video.pov) + String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
-                        <onclick condition="!System.AddonIsEnabled(plugin.video.pov) | !String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/) | ![[[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]]">$VAR[Action_DialogInfo_PlayMedia]</onclick>
+                        <!-- Lumen: TMDb Helper films / episodes play straight with POV (no placeholder video, one refresh rate change).
+                             The busy capsule shows until POV's loading screen is up, and more presses meanwhile are ignored. -->
+                        <onclick condition="$EXP[Exp_Lumen_InfoPlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
+                        <onclick condition="![$EXP[Exp_Lumen_InfoPlayWithPOV]]">$VAR[Action_DialogInfo_PlayMedia]</onclick>
+                        <onclick condition="$EXP[Exp_Lumen_InfoPlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusyTitle,$ESCVAR[Lumen_Busy_ItemTitle],Home)</onclick>
+                        <onclick condition="$EXP[Exp_Lumen_InfoPlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusySub,$ESCVAR[Lumen_Busy_ItemSub],Home)</onclick>
+                        <onclick condition="$EXP[Exp_Lumen_InfoPlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.Busy,play,Home)</onclick>
                     </include>
 
                     <!-- Lumen: Choose link - POV's full link list for this film / episode (auto-play skips it) -->
@@ -1681,7 +1685,10 @@
                         <param name="control">button</param>
                         <label>Choose link</label>
                         <onfocus>ClearProperty(DialogInfo.ArtworkView)</onfocus>
-                        <onclick>RunPlugin($VAR[Lumen_ChooseLink_Path])</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">RunPlugin($VAR[Lumen_ChooseLink_Path])</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusyTitle,$ESCVAR[Lumen_Busy_ItemTitle],Home)</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusySub,$ESCVAR[Lumen_Busy_ItemSub],Home)</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.Busy,play,Home)</onclick>
                         <visible>System.AddonIsEnabled(plugin.video.pov) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]</visible>
                     </include>
 
@@ -1691,7 +1698,10 @@
                         <param name="control">button</param>
                         <label>Rescrape</label>
                         <onfocus>ClearProperty(DialogInfo.ArtworkView)</onfocus>
-                        <onclick>RunScript(special://skin/extras/scripts/lumen_rescrape.py,$VAR[Lumen_Rescrape_Args])</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">RunScript(special://skin/extras/scripts/lumen_rescrape.py,$VAR[Lumen_Rescrape_Args])</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusyTitle,$ESCVAR[Lumen_Busy_ItemTitle],Home)</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusySub,$ESCVAR[Lumen_Busy_ItemSub],Home)</onclick>
+                        <onclick condition="!$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.Busy,play,Home)</onclick>
                         <visible>System.AddonIsEnabled(plugin.video.pov) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]</visible>
                     </include>
 

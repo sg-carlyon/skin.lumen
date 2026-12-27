@@ -189,7 +189,10 @@
     </variable>
 
     <include name="Action_BuildShortcuts_OnLoad">
-        <onload>runscript(script.skinvariables,"run_executebuiltin=special://skin/shortcuts/skinvariables-build-templates.json",use_rules)</onload>
+        <param name="condition">true</param>
+        <definition>
+        <onload condition="$PARAM[condition]">runscript(script.skinvariables,"run_executebuiltin=special://skin/shortcuts/skinvariables-build-templates.json",use_rules)</onload>
+        </definition>
     </include>
     <include name="Action_BuildShortcuts_OnUnLoad">
         <onload>CancelAlarm(rebuild_shortcuts,true)</onload>

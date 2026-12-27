@@ -9,10 +9,16 @@
         <value condition="String.IsEqual(Window(Home).Property(Lumen.S.Error),key)">Rejected by TMDb - enter it again</value>
         <value>Set</value>
     </variable>
+    <!-- Used twice: the results row (501, Lumen.S.*) and, with a key, Recently searched (509, Lumen.R.*), both fed by
+         the service, so neither starts an add-on when the screen opens or after a pick. -->
     <include name="Lumen_Search_Service_Widget">
         <param name="include">List_Poster_Row</param>
         <param name="visible">true</param>
         <param name="allowhiddenfocus">false</param>
+        <param name="items">Lumen_Search_Service_Items</param>
+        <param name="onup">SetFocus($VAR[Lumen_Search_Results_OnUp])</param>
+        <param name="refocus">SetFocus(3000)</param>
+        <param name="busy">!String.IsEmpty(Window(Home).Property(Lumen.S.Busy))</param>
         <definition>
             <include content="$PARAM[include]">
                 <param name="id">$PARAM[id]</param>
@@ -20,11 +26,15 @@
                 <bottom>-40</bottom>
                 <!-- Lumen D-pad: up goes back the way down came (chips, else the search box), Back returns to the box,
                      and down stays on the titles (the bumper dialog only belongs to the vertical home layout). -->
-                <onup>SetFocus($VAR[Lumen_Search_Results_OnUp])</onup>
+                <!-- the box's marker is set with the move: its timer (Timers.xml, twice a second) can miss an Enter right after,
+                     and Kodi's own keyboard would open -->
+                <onup>SetProperty(Lumen.SearchBoxFocus,1,Home)</onup>
+                <onup>$PARAM[onup]</onup>
+                <onback condition="!Player.HasMedia + [[Integer.IsEqual(Container($PARAM[id]).CurrentItem,1) + $EXP[Exp_Navigation_OnPrevious]] | $EXP[Exp_Navigation_OnParent]]">SetProperty(Lumen.SearchBoxFocus,1,Home)</onback>
                 <include content="Action_Widget_OnBack">
                     <param name="id">$PARAM[id]</param>
                     <param name="grouplistid">500</param>
-                    <param name="refocus">SetFocus(3000)</param>
+                    <param name="refocus">$PARAM[refocus]</param>
                     <param name="enable">!Player.HasMedia</param>
                 </include>
                 <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus($PARAM[id]))</onback>
@@ -37,30 +47,40 @@
                 <onfocus>ClearProperty(HomeSwitcher.IsVisible,Home)</onfocus>
                 <onfocus>ClearProperty(InfoPanel.FullSwitch,Home)</onfocus>
                 <content>
-                    <include>Lumen_Search_Service_Items</include>
+                    <include>$PARAM[items]</include>
                 </content>
                 <visible allowhiddenfocus="$PARAM[allowhiddenfocus]">$PARAM[visible]</visible>
             </include>
             <include content="Widget_Busy">
-                <param name="visible">!String.IsEmpty(Window(Home).Property(Lumen.S.Busy)) + Integer.IsEqual(Container($PARAM[id]).NumItems,0)</param>
+                <param name="visible">$PARAM[busy] + Integer.IsEqual(Container($PARAM[id]).NumItems,0)</param>
                 <param name="include">$PARAM[include]</param>
                 <top>510</top>
                 <left>view_pad</left>
                 <visible>$PARAM[visible]</visible>
             </include>
-            <!-- A film opens its info page from TMDb Helper's details for that title: the item sets Lumen.S.OpenInfo,
-                 this hidden list loads the details, and the lumen_search_openinfo timer (Timers.xml) shows them. -->
-            <control type="list" id="508">
-                <left>-2000</left><width>10</width><height>10</height>
-                <itemlayout width="10" height="10" />
-                <focusedlayout width="10" height="10" />
-                <onfocus>ClearProperty(Lumen.S.OpenInfo,Home)</onfocus>
-                <onleft>$PARAM[id]</onleft><onright>$PARAM[id]</onright><onup>$PARAM[id]</onup><ondown>$PARAM[id]</ondown>
-                <onback>$PARAM[id]</onback>
-                <content>$INFO[Window(Home).Property(Lumen.S.OpenInfo),plugin://plugin.video.themoviedb.helper/?info=details&amp;tmdb_type=movie&amp;tmdb_id=,]</content>
-                <visible allowhiddenfocus="true">false</visible>
-            </control>
         </definition>
+    </include>
+
+    <!-- A film opens its info page from TMDb Helper's details for that title: the item sets Lumen.S.OpenInfo, this
+         hidden list loads the details, and the lumen_search_openinfo timer (Timers.xml) shows them. While nothing is
+         being opened it holds the film highlighted for a moment (Lumen.S.Prefetch, set by the service), so by the
+         time you press Select the details are usually here already and the page opens at once. -->
+    <variable name="Lumen_Search_Details_Path">
+        <value condition="!String.IsEmpty(Window(Home).Property(Lumen.S.OpenInfo))">plugin://plugin.video.themoviedb.helper/?info=details&amp;tmdb_type=movie&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.OpenInfo)]</value>
+        <value condition="!String.IsEmpty(Window(Home).Property(Lumen.S.Prefetch))">plugin://plugin.video.themoviedb.helper/?info=details&amp;tmdb_type=movie&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.Prefetch)]</value>
+        <value></value>
+    </variable>
+    <include name="Lumen_Search_Details_List">
+        <control type="list" id="508">
+            <left>-2000</left><width>10</width><height>10</height>
+            <itemlayout width="10" height="10" />
+            <focusedlayout width="10" height="10" />
+            <onfocus>ClearProperty(Lumen.S.OpenInfo,Home)</onfocus>
+            <onleft>501</onleft><onright>501</onright><onup>501</onup><ondown>501</ondown>
+            <onback>501</onback>
+            <content>$VAR[Lumen_Search_Details_Path]</content>
+            <visible allowhiddenfocus="true">false</visible>
+        </control>
     </include>
 
     <!-- the service couldn't search: say why instead of an empty row -->
@@ -76,6 +96,7 @@
         <focusedcolor>FF0C0F14</focusedcolor>
         <texturefocus border="27" colordiffuse="FFF4F6F9">lumen/glass/pill.png</texturefocus>
         <texturenofocus border="27" colordiffuse="1AFFFFFF">lumen/glass/pill.png</texturenofocus>
+        <onup>SetProperty(Lumen.SearchBoxFocus,1,Home)</onup>
         <onup>3000</onup>
         <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
     </include>
@@ -91,6 +112,7 @@
                 <orientation>horizontal</orientation>
                 <itemgap>14</itemgap>
                 <scrolltime tween="cubic" easing="out">300</scrolltime>
+                <onup>SetProperty(Lumen.SearchBoxFocus,1,Home)</onup>
                 <onup>3000</onup>
                 <ondown>SetFocus($INFO[Container(601).ListItem.Property(widget_id)])</ondown>
                 <control type="button" id="3011">
@@ -181,9 +203,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.1.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.1.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.1.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.1.Type)],$INFO[Window(Home).Property(Lumen.S.1.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.1.Type)]:$INFO[Window(Home).Property(Lumen.S.1.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.1.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.1.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.1.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.1.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),1)</visible>
         </item>
         <item>
@@ -199,9 +226,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.2.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.2.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.2.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.2.Type)],$INFO[Window(Home).Property(Lumen.S.2.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.2.Type)]:$INFO[Window(Home).Property(Lumen.S.2.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.2.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.2.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.2.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.2.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),2)</visible>
         </item>
         <item>
@@ -217,9 +249,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.3.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.3.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.3.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.3.Type)],$INFO[Window(Home).Property(Lumen.S.3.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.3.Type)]:$INFO[Window(Home).Property(Lumen.S.3.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.3.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.3.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.3.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.3.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),3)</visible>
         </item>
         <item>
@@ -235,9 +272,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.4.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.4.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.4.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.4.Type)],$INFO[Window(Home).Property(Lumen.S.4.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.4.Type)]:$INFO[Window(Home).Property(Lumen.S.4.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.4.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.4.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.4.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.4.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),4)</visible>
         </item>
         <item>
@@ -253,9 +295,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.5.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.5.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.5.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.5.Type)],$INFO[Window(Home).Property(Lumen.S.5.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.5.Type)]:$INFO[Window(Home).Property(Lumen.S.5.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.5.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.5.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.5.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.5.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),5)</visible>
         </item>
         <item>
@@ -271,9 +318,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.6.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.6.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.6.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.6.Type)],$INFO[Window(Home).Property(Lumen.S.6.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.6.Type)]:$INFO[Window(Home).Property(Lumen.S.6.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.6.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.6.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.6.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.6.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),6)</visible>
         </item>
         <item>
@@ -289,9 +341,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.7.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.7.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.7.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.7.Type)],$INFO[Window(Home).Property(Lumen.S.7.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.7.Type)]:$INFO[Window(Home).Property(Lumen.S.7.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.7.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.7.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.7.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.7.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),7)</visible>
         </item>
         <item>
@@ -307,9 +364,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.8.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.8.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.8.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.8.Type)],$INFO[Window(Home).Property(Lumen.S.8.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.8.Type)]:$INFO[Window(Home).Property(Lumen.S.8.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.8.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.8.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.8.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.8.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),8)</visible>
         </item>
         <item>
@@ -325,9 +387,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.9.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.9.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.9.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.9.Type)],$INFO[Window(Home).Property(Lumen.S.9.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.9.Type)]:$INFO[Window(Home).Property(Lumen.S.9.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.9.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.9.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.9.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.9.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),9)</visible>
         </item>
         <item>
@@ -343,9 +410,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.10.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.10.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.10.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.10.Type)],$INFO[Window(Home).Property(Lumen.S.10.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.10.Type)]:$INFO[Window(Home).Property(Lumen.S.10.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.10.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.10.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.10.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.10.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),10)</visible>
         </item>
         <item>
@@ -361,9 +433,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.11.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.11.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.11.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.11.Type)],$INFO[Window(Home).Property(Lumen.S.11.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.11.Type)]:$INFO[Window(Home).Property(Lumen.S.11.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.11.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.11.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.11.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.11.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),11)</visible>
         </item>
         <item>
@@ -379,9 +456,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.12.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.12.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.12.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.12.Type)],$INFO[Window(Home).Property(Lumen.S.12.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.12.Type)]:$INFO[Window(Home).Property(Lumen.S.12.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.12.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.12.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.12.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.12.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),12)</visible>
         </item>
         <item>
@@ -397,9 +479,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.13.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.13.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.13.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.13.Type)],$INFO[Window(Home).Property(Lumen.S.13.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.13.Type)]:$INFO[Window(Home).Property(Lumen.S.13.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.13.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.13.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.13.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.13.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),13)</visible>
         </item>
         <item>
@@ -415,9 +502,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.14.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.14.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.14.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.14.Type)],$INFO[Window(Home).Property(Lumen.S.14.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.14.Type)]:$INFO[Window(Home).Property(Lumen.S.14.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.14.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.14.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.14.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.14.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),14)</visible>
         </item>
         <item>
@@ -433,9 +525,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.15.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.15.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.15.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.15.Type)],$INFO[Window(Home).Property(Lumen.S.15.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.15.Type)]:$INFO[Window(Home).Property(Lumen.S.15.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.15.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.15.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.15.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.15.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),15)</visible>
         </item>
         <item>
@@ -451,9 +548,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.16.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.16.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.16.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.16.Type)],$INFO[Window(Home).Property(Lumen.S.16.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.16.Type)]:$INFO[Window(Home).Property(Lumen.S.16.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.16.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.16.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.16.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.16.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),16)</visible>
         </item>
         <item>
@@ -469,9 +571,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.17.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.17.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.17.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.17.Type)],$INFO[Window(Home).Property(Lumen.S.17.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.17.Type)]:$INFO[Window(Home).Property(Lumen.S.17.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.17.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.17.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.17.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.17.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),17)</visible>
         </item>
         <item>
@@ -487,9 +594,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.18.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.18.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.18.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.18.Type)],$INFO[Window(Home).Property(Lumen.S.18.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.18.Type)]:$INFO[Window(Home).Property(Lumen.S.18.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.18.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.18.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.18.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.18.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),18)</visible>
         </item>
         <item>
@@ -505,9 +617,14 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.19.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.19.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.19.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.19.Type)],$INFO[Window(Home).Property(Lumen.S.19.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.19.Type)]:$INFO[Window(Home).Property(Lumen.S.19.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.19.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.19.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.19.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.19.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),19)</visible>
         </item>
         <item>
@@ -523,10 +640,201 @@
             <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.S.20.Genre)]</property>
             <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.S.20.Rating)]</property>
             <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.S.20.Plot)]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,add,$INFO[Window(Home).Property(Lumen.S.20.Type)],$INFO[Window(Home).Property(Lumen.S.20.Id)])</onclick>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.S.20.Type)]:$INFO[Window(Home).Property(Lumen.S.20.Id)],Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.S.20.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),movie)">SetProperty(Lumen.S.OpenFrom,501,Home)</onclick>
             <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.S.20.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.S.20.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.S.20.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.S.Count),20)</visible>
+        </item>
+    </include>
+    <include name="Lumen_Search_Recent_Items">
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.1.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.1.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.1.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.1.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.1.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.1.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.1.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.1.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.1.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.1.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.1.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.1.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.1.Type)]:$INFO[Window(Home).Property(Lumen.R.1.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.1.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.1.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.1.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.1.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.1.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.1.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.1.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.1.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),1)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.2.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.2.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.2.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.2.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.2.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.2.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.2.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.2.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.2.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.2.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.2.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.2.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.2.Type)]:$INFO[Window(Home).Property(Lumen.R.2.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.2.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.2.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.2.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.2.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.2.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.2.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.2.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.2.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),2)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.3.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.3.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.3.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.3.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.3.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.3.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.3.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.3.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.3.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.3.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.3.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.3.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.3.Type)]:$INFO[Window(Home).Property(Lumen.R.3.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.3.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.3.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.3.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.3.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.3.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.3.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.3.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.3.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),3)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.4.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.4.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.4.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.4.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.4.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.4.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.4.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.4.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.4.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.4.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.4.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.4.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.4.Type)]:$INFO[Window(Home).Property(Lumen.R.4.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.4.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.4.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.4.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.4.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.4.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.4.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.4.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.4.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),4)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.5.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.5.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.5.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.5.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.5.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.5.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.5.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.5.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.5.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.5.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.5.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.5.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.5.Type)]:$INFO[Window(Home).Property(Lumen.R.5.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.5.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.5.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.5.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.5.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.5.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.5.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.5.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.5.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),5)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.6.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.6.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.6.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.6.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.6.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.6.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.6.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.6.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.6.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.6.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.6.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.6.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.6.Type)]:$INFO[Window(Home).Property(Lumen.R.6.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.6.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.6.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.6.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.6.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.6.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.6.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.6.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.6.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),6)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.7.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.7.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.7.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.7.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.7.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.7.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.7.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.7.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.7.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.7.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.7.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.7.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.7.Type)]:$INFO[Window(Home).Property(Lumen.R.7.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.7.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.7.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.7.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.7.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.7.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.7.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.7.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.7.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),7)</visible>
+        </item>
+        <item>
+            <label>$INFO[Window(Home).Property(Lumen.R.8.Title)]</label>
+            <label2>$INFO[Window(Home).Property(Lumen.R.8.Year)]</label2>
+            <icon>$INFO[Window(Home).Property(Lumen.R.8.Poster)]</icon>
+            <thumb>$INFO[Window(Home).Property(Lumen.R.8.Poster)]</thumb>
+            <property name="override_poster">$INFO[Window(Home).Property(Lumen.R.8.Poster)]</property>
+            <property name="fanart_image">$INFO[Window(Home).Property(Lumen.R.8.Fanart)]</property>
+            <property name="tmdb_id">$INFO[Window(Home).Property(Lumen.R.8.Id)]</property>
+            <property name="tmdb_type">$INFO[Window(Home).Property(Lumen.R.8.Type)]</property>
+            <property name="lumen_year">$INFO[Window(Home).Property(Lumen.R.8.Year)]</property>
+            <property name="lumen_genre">$INFO[Window(Home).Property(Lumen.R.8.Genre)]</property>
+            <property name="lumen_rating">$INFO[Window(Home).Property(Lumen.R.8.Rating)]</property>
+            <property name="lumen_plot">$INFO[Window(Home).Property(Lumen.R.8.Plot)]</property>
+            <onclick>SetProperty(Lumen.S.Picked,$INFO[Window(Home).Property(Lumen.R.8.Type)]:$INFO[Window(Home).Property(Lumen.R.8.Id)],Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.8.Type),tv)">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id=$INFO[Window(Home).Property(Lumen.R.8.Id)]",return)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.8.Type),movie)">SetProperty(Lumen.S.OpenFrom,509,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.8.Type),movie)">SetProperty(Lumen.S.OpenInfo,$INFO[Window(Home).Property(Lumen.R.8.Id)],Home)</onclick>
+            <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[Window(Home).Property(Lumen.R.8.Title)],Home)</onclick>
+            <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.8.Type),tv)">SetProperty(Lumen.Busy,open,Home)</onclick>
+            <onclick condition="String.IsEqual(Window(Home).Property(Lumen.R.8.Type),movie)">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <visible>Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),8)</visible>
         </item>
     </include>
 </includes>

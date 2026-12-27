@@ -3,9 +3,11 @@
 One TMDb request brings everything a page shows. These functions turn the reply into flat dicts; lumen_pages.py makes Kodi
 list items of them. Fields match what TMDb Helper's items gave the same pages, so the skin shows them unchanged.
 """
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
+from pathlib import Path
 from urllib.parse import urlencode
 
 import lumen_search_core as core
@@ -133,6 +135,7 @@ def show(data):
         'rating': rating, 'votes': votes, 'status': data.get('status') or '', 'duration': int(minutes) * 60,
         'studios': names(data.get('networks'), 1), 'countries': names(data.get('production_countries')),
         'premiered': data.get('first_air_date') or '', 'trailer': trailer(data), 'cast': cast(data), 'imdb': imdb,
+        'tvdb': str((data.get('external_ids') or {}).get('tvdb_id') or ''),
         'art': {'fanart': image(backdrop, 'original'), 'landscape': image(picture(data, 'backdrops', 'en') or backdrop, 'w1280'),
                 'clearlogo': image(picture(data, 'logos', 'en') or picture(data, 'logos'), 'original'),
                 'tvshow.poster': image(data.get('poster_path'), 'w780'), 'tvshow.fanart': image(backdrop, 'original')},
@@ -209,6 +212,35 @@ def episode_items(sh, n):
                    'art': dict(_art(sh, poster, image(e.get('still_path'), 'w780') or sh['art']['landscape']), **{'season.poster': poster})})
         out.append(it)
     return out
+
+
+def read_watched(db_file, tmdb_id):
+    """What POV has as watched / half-watched for a show, straight from its database (opened read-only):
+    ({(season, episode)}, {(season, episode): percent}). Nothing readable -> both empty."""
+    watched, started = set(), {}
+    try:
+        db = sqlite3.connect(Path(db_file).as_uri() + '?mode=ro', uri=True, timeout=0.2)
+        try:
+            for s, e in db.execute("SELECT season, episode FROM watched_status WHERE db_type = 'episode' AND media_id = ?", (str(tmdb_id),)):
+                watched.add((int(s), int(e)))
+            for s, e, p in db.execute("SELECT season, episode, resume_point FROM progress WHERE db_type = 'episode' AND media_id = ?", (str(tmdb_id),)):
+                started[(int(s), int(e))] = float(p or 0)
+        finally:
+            db.close()
+    except (sqlite3.Error, ValueError, TypeError, OSError):
+        pass
+    return watched, started
+
+
+def season_watched(sh, n, watched):
+    """(watched, not watched) episodes of a season. Until its episodes are loaded TMDb's own count is used."""
+    eps = sh['episodes'].get(n)
+    if eps is not None:
+        total, seen = len(eps), sum((n, e.get('episode_number')) in watched for e in eps)
+    else:
+        total = next((s['episode_count'] for s in sh['seasons'] if s['season_number'] == n), 0)
+        seen = min(total, sum(s == n for s, _ in watched))
+    return seen, total - seen
 
 
 class Loader:

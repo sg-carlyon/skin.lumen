@@ -109,14 +109,16 @@
     </timer>
 
     <!-- Lumen busy capsule (Custom_1130_Lumen_Busy.xml). A click that starts something slow sets Lumen.Busy (play = a POV
-         play, info = a film's info page from search, open = a show's seasons from search). While it is set the capsule
+         play, info = a film's info page from search, open = a show's seasons from search, page = a show picked in a POV list:
+         lumen_pov.py). While it is set the capsule
          shows and List_Core ignores more clicks, so a second press can't start a second POV run. It clears as soon as
          the next screen is up, or after 15 s (play) / 8 s (the others) if nothing came. -->
     <timer>
         <name>lumen_busy_done</name>
         <description>The next screen is up: clear the busy capsule and take clicks again.</description>
-        <start reset="true">!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + [Window.IsVisible(progress_media.xml) | Window.IsVisible(1129) | Window.IsActive(fullscreenvideo) | Window.IsVisible(sources_results.xml) | Window.IsVisible(selectdialog) | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog) | Window.IsVisible(contextmenu) | [String.IsEqual(Window(Home).Property(Lumen.Busy),info) + [Window.IsVisible(movieinformation) | [String.IsEmpty(Window(Home).Property(Lumen.S.OpenInfo)) + String.IsEmpty(Window(Home).Property(Lumen.S.Open)) + String.IsEmpty(Window(Home).Property(Lumen.S.Opening))]]] | [String.IsEqual(Window(Home).Property(Lumen.Busy),open) + Window.IsActive(videos) + Integer.IsGreater(Container.NumItems,0) + !Window.IsVisible(busydialog)]]</start>
+        <start reset="true">!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + [Window.IsVisible(progress_media.xml) | Window.IsVisible(1129) | Window.IsActive(fullscreenvideo) | Window.IsVisible(sources_results.xml) | Window.IsVisible(selectdialog) | Window.IsVisible(yesnodialog) | Window.IsVisible(okdialog) | Window.IsVisible(contextmenu) | [String.IsEqual(Window(Home).Property(Lumen.Busy),info) + [Window.IsVisible(movieinformation) | [String.IsEmpty(Window(Home).Property(Lumen.S.OpenInfo)) + String.IsEmpty(Window(Home).Property(Lumen.S.Open)) + String.IsEmpty(Window(Home).Property(Lumen.S.Opening))]]] | [String.IsEqual(Window(Home).Property(Lumen.Busy),page) + String.IsEmpty(Window(Home).Property(Lumen.S.Open)) + String.IsEmpty(Window(Home).Property(Lumen.S.Opening))] | [String.IsEqual(Window(Home).Property(Lumen.Busy),open) + Window.IsActive(videos) + Integer.IsGreater(Container.NumItems,0) + !Window.IsVisible(busydialog)]]</start>
         <stop>String.IsEmpty(Window(Home).Property(Lumen.Busy))</stop>
+        <onstart>ClearProperty(Lumen.BusyBy,Home)</onstart>
         <onstart>ClearProperty(Lumen.Busy,Home)</onstart>
     </timer>
     <timer>
@@ -124,6 +126,7 @@
         <description>Nothing came: clear the busy capsule anyway.</description>
         <start reset="true">!String.IsEmpty(Window(Home).Property(Lumen.Busy))</start>
         <stop>String.IsEmpty(Window(Home).Property(Lumen.Busy)) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lumen_busy_timeout),15) | [!String.IsEqual(Window(Home).Property(Lumen.Busy),play) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(lumen_busy_timeout),8)]</stop>
+        <onstop>ClearProperty(Lumen.BusyBy,Home)</onstop>
         <onstop>ClearProperty(Lumen.Busy,Home)</onstop>
     </timer>
 

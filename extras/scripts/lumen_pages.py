@@ -3,14 +3,20 @@
 A result's click sets Lumen.S.Open = <movie|tv>:<tmdb id>. A film goes to Kodi's normal info page as a finished list item; a show
 opens script-lumen-show.xml: seasons in list 521, the highlighted season's episodes in row 531 (same ids and look as the combined
 seasons view). A title highlighted for a moment is loaded ahead. If TMDb gives nothing, the TMDb Helper pages open as before.
+Shows picked in POV's lists (Home > TV shows) come the same way: lumen_pov.py sets Lumen.S.OpenFor = videos with Lumen.S.Open.
+    Lumen.Show.From   - where Back goes: "videos" (a POV list) or empty (search)
     Lumen.Show.Open   - the show page is open or something is playing from it: search keeps its text when it comes back
 """
+import os
 import queue
 import threading
 import time
+from urllib.parse import urlencode
 
 import xbmc
+import xbmcaddon
 import xbmcgui
+import xbmcvfs
 
 import lumen_details_core as details
 import lumen_search_core as core
@@ -21,6 +27,8 @@ SEASONS, EPISODES = 521, 531
 SETTLE = 0.2                    # a season highlighted this long shows its episodes (every one on the way would only flicker)
 ACTION_PREVIOUS_MENU, ACTION_SHOW_INFO, ACTION_CONTEXT_MENU = 10, 11, 117
 PLAY_KEYS = (79, 229)            # Play and Play/Pause: remotes send either
+ORIGINS = {'': 'Window.IsActive(1105)', 'videos': 'Window.IsActive(videos)'}
+POV_SEASONS = 'plugin://plugin.video.pov/?mode=build_season_list&tmdb_id=%s&lumen=0'     # lumen: not caught again (lumen_pov.py)
 POV = 'plugin://plugin.video.pov/?mode=play_media&mediatype=episode&tmdb_id=%s&season=%d&episode=%d'
 
 
@@ -75,6 +83,26 @@ def list_item(d):
 def show_info(li):
     """Kodi's info page for a list item. The call returns when the page closes, so it gets its own thread."""
     threading.Thread(target=lambda: xbmcgui.Dialog().info(li), daemon=True).start()
+
+
+def watched_db():
+    """POV's database with the watched episodes: its own, or its copy of what Trakt / MDBList has (settings.watched_indicators in POV)."""
+    try:
+        pov = xbmcaddon.Addon('plugin.video.pov')
+        linked = pov.getSetting('trakt_user') or pov.getSetting('mdblist_user')
+        name = {'1': 'traktcache.db', '2': 'mdblcache.db'}.get(pov.getSetting('watched_indicators') if linked else '0', 'watched.db')
+        return os.path.join(xbmcvfs.translatePath('special://profile/addon_data/plugin.video.pov/'), name)
+    except RuntimeError:                                    # POV isn't installed
+        return ''
+
+
+def set_watched(li, count, percent=0, props=None):
+    tag = li.getVideoInfoTag()
+    tag.setPlaycount(count)
+    if percent or tag.getResumeTime():
+        total = tag.getDuration() or 1
+        tag.setResumePoint(total * percent / 100, total)
+    li.setProperties(dict(props or {}, watchedprogress=str(round(percent))))
 
 
 class Worker(threading.Thread):
@@ -173,15 +201,20 @@ class ShowWindow(xbmcgui.WindowXML):
         self.asked = time.time()
         self.shown, self.moved_at, self.closed, self.ready, self.opened = None, 0.0, False, False, False
         self.played_at = 0.0
+        self.db, self.db_stamp, self.db_checked = watched_db(), None, 0.0
+        self.watched, self.started = set(), {}
         self.covered = 0.0                                  # when last seen covered (playback); 0 once onInit has run again
 
     def onInit(self):
         self.ready = False
         self.shown = None
         self.setProperty('tvshowtitle', self.page['title'])
+        self.season_lis = [list_item(s) for s in self.seasons]
+        self.db_stamp = None
+        self.check_watched()
         seasons = self.getControl(SEASONS)
         seasons.reset()
-        seasons.addItems([list_item(s) for s in self.seasons])
+        seasons.addItems(self.season_lis)
         seasons.selectItem(self.season_pos)
         self.fill(self.season_pos, self.episode_pos)
         self.setFocusId(EPISODES if self.focus == EPISODES and self.shown is not None else SEASONS)
@@ -201,6 +234,7 @@ class ShowWindow(xbmcgui.WindowXML):
                     self.worker.load_rest(self.page)
                 return False
             self.items[n] = [list_item(e) for e in eps]
+            self.mark(n)
         row = self.getControl(EPISODES)
         row.reset()
         row.addItems(self.items[n])
@@ -209,6 +243,28 @@ class ShowWindow(xbmcgui.WindowXML):
         self.clearProperty('loading')
         self.shown = pos
         return True
+
+    def check_watched(self):
+        """Read POV's watched episodes when its database changed (something was watched or marked) and update the ticks."""
+        self.db_checked = time.time()
+        try:
+            stamp = os.stat(self.db).st_mtime_ns
+        except OSError:
+            return
+        if stamp != self.db_stamp:
+            self.db_stamp = stamp
+            self.watched, self.started = details.read_watched(self.db, self.page['id'])
+            for n in {s['season'] for s in self.seasons}:
+                self.mark(n)
+
+    def mark(self, n):
+        for li, d in zip(self.items.get(n, []), details.episode_items(self.page, n) or []):
+            key = (n, d['episode'])
+            set_watched(li, int(key in self.watched), 0 if key in self.watched else self.started.get(key, 0))
+        for li, s in zip(self.season_lis, self.seasons):
+            if s['season'] == n:
+                seen, left = details.season_watched(self.page, n, self.watched)
+                set_watched(li, int(seen > 0 and not left), props={'watchedepisodes': str(seen), 'unwatchedepisodes': str(left)})
 
     def tick(self):
         """Called ten times a second by the service while the page is in front."""
@@ -228,6 +284,36 @@ class ShowWindow(xbmcgui.WindowXML):
             self.season_pos, self.episode_pos, self.moved_at = pos, 0, now
         if self.season_pos != self.shown and now - self.moved_at >= SETTLE:
             self.fill(self.season_pos)
+        if now - self.db_checked >= 1:
+            self.check_watched()
+
+    def menu(self, on_episodes):
+        """The context menu: what POV's own pages offer most - mark as watched - and the info page. Own thread: it waits for the pick."""
+        if on_episodes:
+            d, li = self.episode()
+        else:
+            d, li = self.seasons[self.season_pos], self.season_lis[self.season_pos]
+        if d is None:
+            return
+        n, seen = d['season'], bool(li.getVideoInfoTag().getPlayCount())
+        choices = [('Information', None)]
+        if n:                                               # POV can't mark specials
+            choices.insert(0, ('Mark as unwatched' if seen else 'Mark as watched', 'mark_as_unwatched' if seen else 'mark_as_watched'))
+
+        def ask():
+            pick = xbmcgui.Dialog().contextmenu([c[0] for c in choices])
+            if pick < 0:
+                return
+            action = choices[pick][1]
+            if action is None:
+                xbmcgui.Dialog().info(li)
+                return
+            params = {'mode': 'mark_episode' if on_episodes else 'mark_season', 'action': action, 'title': self.page['title'],
+                      'tmdb_id': self.page['id'], 'tvdb_id': self.page['tvdb'] or '0', 'season': n}
+            if on_episodes:
+                params['episode'] = d['episode']
+            xbmc.executebuiltin('RunPlugin(plugin://plugin.video.pov/?%s)' % urlencode(params))
+        threading.Thread(target=ask, daemon=True).start()
 
     def episode(self):
         n = self.seasons[self.season_pos]['season']
@@ -265,7 +351,9 @@ class ShowWindow(xbmcgui.WindowXML):
         if act == ACTION_PREVIOUS_MENU:                     # Esc leaves at once; Back is in the XML (episodes, seasons, search)
             self.closed = True
             self.close()
-        elif act in (ACTION_SHOW_INFO, ACTION_CONTEXT_MENU) and focus == EPISODES:
+        elif act == ACTION_CONTEXT_MENU and focus in (SEASONS, EPISODES):
+            self.menu(focus == EPISODES)
+        elif act == ACTION_SHOW_INFO and focus == EPISODES:
             _, li = self.episode()
             if li:
                 show_info(li)
@@ -281,6 +369,8 @@ class Pages:
         self.worker.start()
         self.window = None
         self.waiting = None
+        self.origin = ''
+        self.ready = None                                   # a loaded page that waits for Kodi to finish with the list under it
         self.away_since = None
 
     def tick(self):
@@ -289,6 +379,8 @@ class Pages:
         if want:
             HOME.setProperty('Lumen.S.Opening', '1')            # before clearing Open: the busy timer watches both
             HOME.clearProperty('Lumen.S.Open')
+            self.origin, self.ready = HOME.getProperty('Lumen.S.OpenFor'), None
+            HOME.clearProperty('Lumen.S.OpenFor')
             kind, _, tmdb_id = want.partition(':')
             if kind in core.KINDS and tmdb_id.isdigit():
                 self.waiting = (kind, tmdb_id)
@@ -301,17 +393,22 @@ class Pages:
             except queue.Empty:
                 break
             if (kind, tmdb_id) == self.waiting:
-                self.waiting = None
-                # Back or Home meanwhile: don't pull the user into a page they left
-                if visible('Window.IsActive(1105)') and HOME.getProperty('Lumen.Busy'):
-                    self.open(kind, tmdb_id, page)
-                HOME.clearProperty('Lumen.S.Opening')
+                self.waiting, self.ready = None, (kind, tmdb_id, page, time.time())
+        # Kodi refuses a new window while the list under it reloads (lumen_pov.py ended its folder request)
+        if self.ready and not (self.origin and time.time() - self.ready[3] < 4 and visible('Window.IsVisible(busydialog) | Container.IsUpdating')):
+            (kind, tmdb_id, page, _), self.ready = self.ready, None
+            # Back or Home meanwhile: don't pull the user into a page they left
+            if visible(ORIGINS.get(self.origin, ORIGINS[''])) and HOME.getProperty('Lumen.Busy'):
+                self.open(kind, tmdb_id, page)
+            HOME.clearProperty('Lumen.S.Opening')
         return self.watch_window()
 
     def open(self, kind, tmdb_id, page):
         if page is None or (kind == 'tv' and not page['seasons']):
-            log('%s %s: using TMDb Helper instead' % (kind, tmdb_id), xbmc.LOGWARNING)
-            if kind == 'movie':
+            log('%s %s: using the old page instead' % (kind, tmdb_id), xbmc.LOGWARNING)
+            if self.origin == 'videos':
+                xbmc.executebuiltin('Container.Update(%s)' % (POV_SEASONS % tmdb_id))
+            elif kind == 'movie':
                 HOME.setProperty('Lumen.S.OpenInfo', tmdb_id)    # hidden list 508 + the openinfo timer
             else:
                 xbmc.executebuiltin('ActivateWindow(Videos,"%sinfo=seasons&tmdb_type=tv&tmdb_id=%s",return)' % (details.HELPER, tmdb_id))
@@ -320,6 +417,7 @@ class Pages:
         else:
             self.window = ShowWindow(page, self.worker)
             self.away_since = None
+            HOME.setProperty('Lumen.Show.From', self.origin)
             HOME.setProperty('Lumen.Show.Open', '1')
             self.window.show()
             self.worker.load_rest(page)
@@ -335,8 +433,8 @@ class Pages:
             self.away_since = None
             w.tick()
             return True
-        # closed: search is back. Left another way (Home): gone from Kodi's history. Otherwise it is only covered, by playback.
-        if ((w.closed or w.opened) and visible('Window.IsActive(1105)')) or visible('Window.IsActive(home)'):
+        # closed: search (or the list) is back. Left another way (Home): gone from Kodi's history. Otherwise it is only covered, by playback.
+        if ((w.closed or w.opened) and visible(ORIGINS.get(HOME.getProperty('Lumen.Show.From'), ORIGINS['']))) or visible('Window.IsActive(home)'):
             self.away_since = self.away_since or time.time()
             if time.time() - self.away_since > 0.5:
                 self.drop()
@@ -357,5 +455,5 @@ class Pages:
             if visible('Window.IsVisible(%s)' % XML):
                 self.window.close()
             self.drop()
-        for name in ('Lumen.S.Open', 'Lumen.S.Opening'):
+        for name in ('Lumen.S.Open', 'Lumen.S.OpenFor', 'Lumen.S.Opening'):
             HOME.clearProperty(name)

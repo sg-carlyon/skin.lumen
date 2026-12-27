@@ -279,6 +279,7 @@
             <onclick>SetProperty(Lumen.Sub,movies,Home)</onclick>
             <onclick>SetFocus(9210)</onclick>
             <onclick>SetFocus(9211)</onclick>
+            <onclick condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + String.IsEmpty(Window(Home).Property(Lumen.S.Owner))">RunScript(special://skin/extras/scripts/lumen_search.py)</onclick>
             <property name="id">movies</property>
             <property name="art">special://profile/htpc-art/movies-2026.png</property>
             <property name="desc">Search, trending and new releases</property>
@@ -289,6 +290,7 @@
             <onclick>SetProperty(Lumen.Sub,tvshows,Home)</onclick>
             <onclick>SetFocus(9220)</onclick>
             <onclick>SetFocus(9221)</onclick>
+            <onclick condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + String.IsEmpty(Window(Home).Property(Lumen.S.Owner))">RunScript(special://skin/extras/scripts/lumen_search.py)</onclick>
             <property name="id">tvshows</property>
             <property name="art">special://profile/htpc-art/tvshows-2026.png</property>
             <property name="desc">Next episodes, trending and new seasons</property>

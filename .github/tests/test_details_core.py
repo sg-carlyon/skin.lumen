@@ -1,5 +1,7 @@
 import os
+import sqlite3
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'extras', 'scripts'))
@@ -96,6 +98,38 @@ class LoaderTest(unittest.TestCase):
         page = ld.load('tv', 82728)
         ld.load_seasons(page, [2, 0])
         self.assertEqual(d.to_load(page), [])
+
+
+class Watched(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.db = os.path.join(self.dir.name, "a b.db")
+        db = sqlite3.connect(self.db)
+        db.execute('CREATE TABLE watched_status (db_type TEXT, media_id TEXT, season INTEGER, episode INTEGER, last_played TEXT, title TEXT)')
+        db.execute('CREATE TABLE progress (db_type TEXT, media_id TEXT, season INTEGER, episode INTEGER, resume_point TEXT, curr_time TEXT, last_played TEXT, resume_id INTEGER, title TEXT)')
+        db.executemany('INSERT INTO watched_status VALUES (?,?,?,?,?,?)', [('episode', '82728', 1, 1, '', ''), ('episode', '999', 1, 2, '', ''), ('movie', '82728', '', '', '', '')])
+        db.execute("INSERT INTO progress VALUES ('episode', '82728', 1, 2, '41.5', '90', '', 0, '')")
+        db.commit()
+        db.close()
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_only_this_show(self):
+        self.assertEqual(d.read_watched(self.db, 82728), ({(1, 1)}, {(1, 2): 41.5}))
+
+    def test_missing_or_broken_database(self):
+        gone = os.path.join(self.dir.name, 'no.db')
+        self.assertEqual(d.read_watched(gone, 1), (set(), {}))
+        self.assertFalse(os.path.exists(gone))
+        self.assertEqual(d.read_watched('', 1), (set(), {}))
+
+    def test_season_counts(self):
+        sh = d.add_seasons(d.show(SHOW), SHOW)
+        self.assertEqual(d.season_watched(sh, 1, {(1, 1)}), (1, 1))          # the one not aired yet doesn't count
+        self.assertEqual(d.season_watched(sh, 1, {(1, 1), (1, 2)}), (2, 0))
+        self.assertEqual(d.season_watched(sh, 2, {(2, 1), (2, 2)}), (1, 0))  # not loaded: TMDb's count
+        self.assertEqual(d.season_watched(sh, 0, set()), (0, 9))
 
 
 if __name__ == '__main__':

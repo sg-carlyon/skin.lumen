@@ -17,7 +17,8 @@ Recently searched (2026-12-26), so the search screen starts no add-on per pick:
     Lumen.S.Open = <type>:<id>     - open that title's page (lumen_pages.py); a title highlighted for a moment is loaded ahead
     Lumen.S.ClearBox (set when the screen opens from Home) - empty the box, ready to type
     Lumen.S.FocusFirst             - after a chip pick: the first result takes focus when it shows (Timers.xml)
-It stays warm for 30 minutes after the search screen closes, then exits and clears its properties.
+Home's Movies / TV shows tiles start it too: shows picked in POV's lists open the same page (lumen_pov.py).
+It stays warm for 30 minutes after the search screen or a POV list was last used, then exits and clears its properties.
 
 The TMDb v3 API key is the user's own, in Skin.String(Lumen.TMDbKey). Without one this script exits at once
 and the screen keeps using TMDb Helper's results row.
@@ -303,9 +304,18 @@ def main():
                 recent_version += 1
             page_open = pages.tick()
             if not xbmc.getCondVisibility('Window.IsVisible(1105)'):
-                left_at = time.time() if page_open else left_at or time.time()   # a show page keeps the service alive
+                pov_list = (not page_open and xbmc.getCondVisibility('Window.IsActive(videos)')
+                            and xbmc.getInfoLabel('Container.FolderPath').startswith('plugin://plugin.video.pov/'))
+                # a show page or a POV list keeps the service alive
+                left_at = time.time() if page_open or pov_list else left_at or time.time()
                 debounce.reset()
-                dwell_id = None
+                here = xbmc.getInfoLabel('ListItem.UniqueID(tmdb)') if pov_list and xbmc.getCondVisibility(
+                    'String.IsEqual(ListItem.DBType,tvshow) + !Container.IsUpdating') else None
+                if here != dwell_id:                               # a show highlighted for a moment: load its page now
+                    dwell_id, dwell_since = here, time.time()
+                elif here and dwell_since and time.time() - dwell_since >= DWELL and here.isdigit():
+                    dwell_since = 0.0
+                    pages.worker.prefetch('tv', here)
                 HOME.clearProperty('Lumen.C.Pick')                 # a pick never carries over to the next visit
                 if time.time() - left_at > LINGER:
                     break

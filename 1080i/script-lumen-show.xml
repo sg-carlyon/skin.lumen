@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Lumen's own show page: seasons and episodes, opened and filled by the running search service (extras/scripts/lumen_pages.py), so
+<!-- Lumen's own show page: seasons and episodes, opened from search or a POV list, filled by the running search service (extras/scripts/lumen_pages.py), so
      nothing has to start when a show is picked in search. Same look and list ids as the combined landscape seasons view
      (521 seasons, 531 episodes). Select, Info and Play are handled by the script (lists without <content>
      ignore onclick). Back is not: a starting add-on can hold up every script for a second. -->
@@ -51,7 +51,8 @@
                     <ondown>531</ondown>
                     <onleft>521</onleft>
                     <onright>521</onright>
-                    <onback>ActivateWindow(1105)</onback>
+                    <onback condition="String.IsEqual(Window(Home).Property(Lumen.Show.From),videos)">ActivateWindow(Videos)</onback>
+                    <onback condition="!String.IsEqual(Window(Home).Property(Lumen.Show.From),videos)">ActivateWindow(1105)</onback>
                     <onfocus>SetProperty(TMDbHelper.WidgetContainer,521)</onfocus>
                 </include>
             </control>

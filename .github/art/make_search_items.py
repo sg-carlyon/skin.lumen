@@ -16,9 +16,9 @@ def item(n, pre='Lumen.S', row=501):
     p = lambda f: '$INFO[%s]' % prop(f)
     is_tv = 'String.IsEqual(%s,tv)' % prop('Type')
     is_movie = 'String.IsEqual(%s,movie)' % prop('Type')
-    # The service records the pick (Lumen.S.Picked: no add-on start per click). A show opens its seasons; a film sets
-    # Lumen.S.OpenInfo and the hidden list 508 shows its info page. Lumen.Busy (set last) shows the busy capsule and
-    # makes List_Core ignore more clicks until the page is up (Timers.xml lumen_busy_*).
+    # The service records the pick (Lumen.S.Picked) and opens the title's page (Lumen.S.Open, lumen_pages.py): no add-on starts.
+    # Lumen.Busy shows the busy capsule and makes List_Core ignore more clicks until the page is up (Timers.xml lumen_busy_*);
+    # Lumen.S.Open comes after it, because the service only opens a page that is still being waited for.
     return f'''        <item>
             <label>{p("Title")}</label>
             <label2>{p("Year")}</label2>
@@ -33,13 +33,12 @@ def item(n, pre='Lumen.S', row=501):
             <property name="lumen_rating">{p("Rating")}</property>
             <property name="lumen_plot">{p("Plot")}</property>
             <onclick>SetProperty(Lumen.S.Picked,{p("Type")}:{p("Id")},Home)</onclick>
-            <onclick condition="{is_tv}">ActivateWindow(Videos,"plugin://plugin.video.themoviedb.helper/?info=seasons&amp;tmdb_type=tv&amp;tmdb_id={p("Id")}",return)</onclick>
             <onclick condition="{is_movie}">SetProperty(Lumen.S.OpenFrom,{row},Home)</onclick>
-            <onclick condition="{is_movie}">SetProperty(Lumen.S.OpenInfo,{p("Id")},Home)</onclick>
             <onclick>SetProperty(Lumen.BusyTitle,$ESCINFO[{prop("Title")}],Home)</onclick>
             <onclick>ClearProperty(Lumen.BusySub,Home)</onclick>
             <onclick condition="{is_tv}">SetProperty(Lumen.Busy,open,Home)</onclick>
             <onclick condition="{is_movie}">SetProperty(Lumen.Busy,info,Home)</onclick>
+            <onclick>SetProperty(Lumen.S.Open,{p("Type")}:{p("Id")},Home)</onclick>
             <visible>Integer.IsGreaterOrEqual(Window(Home).Property({pre}.Count),{n})</visible>
         </item>'''
 

@@ -130,21 +130,7 @@
         <onstop>ClearProperty(Lumen.Busy,Home)</onstop>
     </timer>
 
-    <!-- Lumen: Back / Esc in full-screen video asks first. zz-lumen-keys.xml maps both keys there to
-         Skin.ToggleSetting(Lumen.StopPress) (a keymap can run one builtin and has no conditions, so each press flips the
-         setting and this timer sees the flip). First press: "Press Back again to stop" for 3 s; a second press in that
-         time stops playback. Lumen.StopSeen follows the setting so the next flip shows up as a press. -->
-    <timer>
-        <name>lumen_stop_press</name>
-        <description>Back / Esc pressed in full-screen video: warn, or stop if already warned.</description>
-        <start reset="true">[Skin.HasSetting(Lumen.StopPress) + String.IsEmpty(Window(Home).Property(Lumen.StopSeen))] | [!Skin.HasSetting(Lumen.StopPress) + !String.IsEmpty(Window(Home).Property(Lumen.StopSeen))]</start>
-        <stop>[Skin.HasSetting(Lumen.StopPress) + !String.IsEmpty(Window(Home).Property(Lumen.StopSeen))] | [!Skin.HasSetting(Lumen.StopPress) + String.IsEmpty(Window(Home).Property(Lumen.StopSeen))]</stop>
-        <onstart condition="Player.HasMedia + !String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">PlayerControl(Stop)</onstart>
-        <onstart condition="!String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">ClearProperty(Lumen.StopArmed,Home)</onstart>
-        <onstart condition="Player.HasVideo + String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">SetProperty(Lumen.StopArmed,1,Home)</onstart>
-        <onstart condition="Skin.HasSetting(Lumen.StopPress)">SetProperty(Lumen.StopSeen,1,Home)</onstart>
-        <onstart condition="!Skin.HasSetting(Lumen.StopPress)">ClearProperty(Lumen.StopSeen,Home)</onstart>
-    </timer>
+    <!-- Lumen: Back / Esc in full-screen video asks first (Custom_1131 / 1132_Lumen_StopPress*.xml set Lumen.StopArmed). -->
     <timer>
         <name>lumen_stop_disarm</name>
         <description>No second Back / Esc within 3 s: hide the warning and carry on.</description>

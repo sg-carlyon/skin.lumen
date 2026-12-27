@@ -2,7 +2,7 @@
 <!-- Lumen: the busy capsule, bottom right in smoked glass, so a press always shows that something is happening.
      Lumen.Busy (Timers.xml lumen_busy_*): "Starting <title>" while POV gets going, "Opening <title>" while an info page or
      a show's seasons load. Kodi's own busy spinner (DialogBusy.xml, same corner) stays hidden meanwhile.
-     Lumen.StopArmed: "Press Back again to stop" over full-screen video after the first Back / Esc (lumen_stop_press).
+     Lumen.StopArmed: "Press Back again to stop" over full-screen video after the first Back / Esc (Custom_1131 / 1132_Lumen_StopPress*.xml).
      A dialog with a visible condition takes no input, so it never gets in the way of the remote. -->
 <window type="dialog" id="1130">
     <visible>[!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + !Window.IsVisible(progress_media.xml) + !Window.IsVisible(1129)] | [!String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) + Player.HasVideo]</visible>

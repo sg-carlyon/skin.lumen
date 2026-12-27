@@ -9,12 +9,21 @@ row (Lumen_Search_Results_Row) shows:
     Lumen.S.Count, Lumen.S.Query, Lumen.S.Kind     - written last, so a half-written set never shows
     Lumen.S.Busy                                   - a search for the box's text is in flight
     Lumen.S.Error                                  - "key" (TMDb rejected the key), "net" (no answer)
-It also runs the suggestion chips under the search box (lumen_suggest.py: Lumen.C.* properties).
-It stays warm for 10 minutes after the search screen closes, then exits and clears its properties.
+It also runs the suggestion chips under the search box (lumen_suggest.py: Lumen.C.* properties), and
+Recently searched (2026-12-26), so the search screen starts no add-on per pick:
+    Lumen.R.<n>.Id / Type / Title / ... , Lumen.R.Count  - the current kind's recent picks (recent_search.json)
+    Lumen.S.Picked = <type>:<id>   (set by a result's onclick) - put that title first in Recently searched
+    Lumen.S.Cmd = clear:<movie|tv> ("Clear recent searches")
+    Lumen.S.Prefetch = <tmdb id>   - the film highlighted for a moment: the hidden list 508 loads its details now,
+                                     so Select opens the info page at once
+    Lumen.S.ClearBox (set when the screen opens from Home) - empty the box, ready to type
+    Lumen.S.FocusFirst             - after a chip pick: the first result takes focus when it shows (Timers.xml)
+It stays warm for 30 minutes after the search screen closes, then exits and clears its properties.
 
 The TMDb v3 API key is the user's own, in Skin.String(Lumen.TMDbKey). Without one this script exits at once
 and the screen keeps using TMDb Helper's results row.
 """
+import json
 import os
 import queue
 import sys
@@ -24,6 +33,7 @@ import uuid
 
 import xbmc
 import xbmcgui
+import xbmcvfs
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lumen_search_core as core  # noqa: E402
@@ -31,10 +41,14 @@ import lumen_suggest as suggest  # noqa: E402
 
 MAX_ITEMS = 20
 POLL = 0.1
-LINGER = 600            # seconds to stay warm after leaving search
+LINGER = 1800           # seconds to stay warm after leaving search (a fresh start costs ~1 s of Python start-up)
 HEARTBEAT_STALE = 2.0   # another copy is alive if its heartbeat is newer than this
 HOME = xbmcgui.Window(10000)
 P = 'Lumen.S.'
+R = 'Lumen.R.'
+DWELL = 0.5             # a film highlighted this long gets its details loaded ahead (Lumen.S.Prefetch)
+RECENT_DIR = 'special://profile/addon_data/skin.lumen/'
+RECENT_FILE = RECENT_DIR + 'recent_search.json'
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -57,10 +71,12 @@ FIELDS = ('Id', 'Type', 'Title', 'Year', 'Genre', 'Rating', 'Plot', 'Poster', 'F
 
 
 class Publisher:
-    def __init__(self):
+    def __init__(self, prefix=P, meta=True):
+        self.prefix, self.meta = prefix, meta
         self.count = 0
         self.shown = None
         self.written = {}
+        self.results = []
 
     def show(self, kind, query, results):
         if self.shown == (kind, query, id(results)):     # the cache's own list: same object = same results
@@ -71,7 +87,7 @@ class Publisher:
         # no hiding the row first: a Count change makes Kodi rebuild it, and the writes take ~0.02 s
         writes = 0
         for n, it in enumerate(results, 1):
-            pre = '%s%d.' % (P, n)
+            pre = '%s%d.' % (self.prefix, n)
             values = (it['id'], it['type'], it['title'], it['year'], core.genre_names(it['genre_ids']),
                       it['rating'], it['plot'], it['poster'], it['fanart'])
             for f, v in zip(FIELDS, values):
@@ -80,26 +96,82 @@ class Publisher:
                     self.written[pre + f] = v
                     writes += 1
         old_count, self.count = self.count, len(results)
+        self.results = results
+        pre = self.prefix
         if self.count != old_count:
-            HOME.setProperty(P + 'Count', str(self.count))   # before clearing, so emptied items are hidden first
+            HOME.setProperty(pre + 'Count', str(self.count))   # before clearing, so emptied items are hidden first
         for n in range(len(results) + 1, old_count + 1):
             for f in FIELDS:
-                HOME.clearProperty('%s%d.%s' % (P, n, f))
-                self.written.pop('%s%d.%s' % (P, n, f), None)
+                HOME.clearProperty('%s%d.%s' % (pre, n, f))
+                self.written.pop('%s%d.%s' % (pre, n, f), None)
         if query:
             log('%s %r shown: %d results, %d writes in %.2fs' % (kind, query, self.count, writes, time.time() - t0))
-        HOME.setProperty(P + 'Kind', kind)
-        HOME.setProperty(P + 'Query', query)
-        if HOME.getProperty(P + 'Count') != str(self.count):
-            HOME.setProperty(P + 'Count', str(self.count))
+        if self.meta:
+            HOME.setProperty(pre + 'Kind', kind)
+            HOME.setProperty(pre + 'Query', query)
+        if HOME.getProperty(pre + 'Count') != str(self.count):
+            HOME.setProperty(pre + 'Count', str(self.count))
         self.shown = shown
 
     def clear(self):
         if self.shown is None and not self.count:
             return
         self.show('', '', [])
-        HOME.clearProperty(P + 'Query')
+        if self.meta:
+            HOME.clearProperty(self.prefix + 'Query')
         self.shown = None
+
+
+def load_recents():
+    try:
+        with xbmcvfs.File(RECENT_FILE) as f:
+            return core.Recents(json.loads(f.read() or '[]'))
+    except Exception as e:                              # noqa: BLE001 - a broken file just starts the list again
+        log('recent_search.json unreadable (%s): starting empty' % e, xbmc.LOGWARNING)
+        return core.Recents()
+
+
+def save_recents(recents):
+    try:
+        if not xbmcvfs.exists(RECENT_DIR):
+            xbmcvfs.mkdirs(RECENT_DIR)
+        with xbmcvfs.File(RECENT_FILE, 'w') as f:
+            f.write(recents.to_json())
+    except Exception as e:                              # noqa: BLE001
+        log('could not save recent_search.json: %s' % e, xbmc.LOGWARNING)
+
+
+class Backfill(threading.Thread):
+    """Looks up titles Recently searched only knows by id (picked before it kept artwork, or not in the results
+    any more), one at a time on its own connection so searches never wait for it."""
+
+    def __init__(self, key):
+        super().__init__(daemon=True)
+        self.tmdb = core.TMDb(key)
+        self.jobs, self.done = queue.Queue(), queue.Queue()
+        self.asked = set()
+        self.stopping = False
+
+    def want(self, pairs):
+        for p in pairs:
+            if p not in self.asked:
+                self.asked.add(p)
+                self.jobs.put(p)
+
+    def run(self):
+        while not self.stopping:
+            try:
+                kind, tmdb_id = self.jobs.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            try:
+                self.done.put(self.tmdb.details(kind, tmdb_id))
+            except core.TMDbError as e:
+                log('recent %s %s: no details (%s)' % (kind, tmdb_id, e), xbmc.LOGWARNING)
+
+    def stop(self):
+        self.stopping = True
+        self.tmdb.close()
 
 
 class Searcher(threading.Thread):
@@ -131,10 +203,11 @@ class Searcher(threading.Thread):
                 continue
             t0 = time.time()
             try:
-                results = core.rank(query, self.tmdb.search(kind, query))
-                self.cache.put(kind, query, results)          # errors are never cached
+                found = self.tmdb.search(kind, query)
                 if self.learn:
-                    self.learn(results)
+                    self.learn(found)
+                results = [it for it in core.rank(query, found) if core.wanted(it)]   # no horror
+                self.cache.put(kind, query, results)          # errors are never cached
                 log('%s %r: %d results from TMDb in %.2fs' % (kind, query, len(results), time.time() - t0))
                 self.on_done(kind, query, None)
             except core.TMDbError as e:
@@ -146,6 +219,14 @@ class Searcher(threading.Thread):
         self.tmdb.close()
 
 
+def take(name):
+    """Read a one-shot property the skin set, and clear it."""
+    value = HOME.getProperty(P + name)
+    if value:
+        HOME.clearProperty(P + name)
+    return value
+
+
 def main():
     key = xbmc.getInfoLabel('Skin.String(Lumen.TMDbKey)').strip()
     if not key:
@@ -153,11 +234,11 @@ def main():
     if other_copy_alive():
         return
     me = uuid.uuid4().hex
-    HOME.setProperty(P + 'Owner', me)
-    HOME.clearProperty(P + 'Error')
     monitor = xbmc.Monitor()
     cache = core.ResultCache()
     publisher = Publisher()
+    recent_pub = Publisher(prefix=R, meta=False)
+    recents = load_recents()
     debounce = core.Debouncer(0.15)
     state = {'error': None, 'done': threading.Event()}
 
@@ -165,39 +246,111 @@ def main():
         state['error'] = error
         state['done'].set()
 
+    def find(kind, tmdb_id):
+        for it in publisher.results + recent_pub.results:
+            if it['type'] == kind and it['id'] == tmdb_id:
+                return it
+        return None
+
     searcher = Searcher(core.TMDb(key), cache, on_done)
     suggester = suggest.Suggester(key, monitor)
     searcher.learn = suggester.learn
+    backfill = Backfill(key)
     chips = suggest.ChipPublisher()
     chip_key = None
-    searcher.start()
-    suggester.start()
-    log('started')
     left_at = None
     key_checked = time.time()
+    recent_version, recent_shown = 0, None
+    clear_box_since = None
+    dwell_id, dwell_since = None, 0.0
     try:
+        # Owner is only claimed here, inside try/finally: the search screen starts the service only while Owner is
+        # empty, so a copy that failed half-way must never leave it set.
+        HOME.setProperty(P + 'Owner', me)
+        HOME.setProperty(P + 'Heartbeat', '%.2f' % time.time())
+        HOME.clearProperty(P + 'Error')
+        searcher.start()
+        suggester.start()
+        backfill.start()
+        backfill.want(recents.missing())
+        log('started')
         while not monitor.waitForAbort(POLL):
             if HOME.getProperty(P + 'Owner') != me:        # a newer copy took over (e.g. after ReloadSkin)
                 break
             HOME.setProperty(P + 'Heartbeat', '%.2f' % time.time())
+            # --- Recently searched: before the visibility check, since a pick's click usually leaves the screen
+            changed = False
+            picked = take('Picked')
+            if picked:
+                kind, _, tmdb_id = picked.partition(':')
+                item = find(kind, tmdb_id) or {'type': kind, 'id': tmdb_id}
+                if recents.add(item):
+                    changed = True
+                    if not item.get('title'):
+                        backfill.want([(kind, tmdb_id)])
+            cmd = take('Cmd')
+            if cmd.startswith('clear:'):
+                recents.clear(cmd[len('clear:'):] or None)
+                changed = True
+            while True:
+                try:
+                    changed = recents.update(backfill.done.get_nowait()) or changed
+                except queue.Empty:
+                    break
+            if changed:
+                save_recents(recents)
+                recent_version += 1
             if not xbmc.getCondVisibility('Window.IsVisible(1105)'):
                 left_at = left_at or time.time()
                 debounce.reset()
+                dwell_id = None
                 HOME.clearProperty('Lumen.C.Pick')                 # a pick never carries over to the next visit
                 if time.time() - left_at > LINGER:
                     break
                 continue
             left_at = None
-            if time.time() - key_checked > 2:            # key changed or removed (checked now and then: each read costs)
-                key_checked = time.time()
+            now = time.time()
+            if now - key_checked > 2:                    # key changed or removed (checked now and then: each read costs)
+                key_checked = now
                 if xbmc.getInfoLabel('Skin.String(Lumen.TMDbKey)').strip() != key:
                     break
-            pick = suggest.take_pick()
-            if pick:                                      # a chip was picked: it becomes the search text
-                suggest.put_in_search_box(pick)
-                continue
             kind = current_kind()
+            if (kind, recent_version) != recent_shown:     # Movies / TV switch, or the list changed
+                recent_pub.shown = None
+                recent_pub.show(kind, '', [i for i in recents.of_kind(kind) if i['title'] and core.wanted(i)])
+                recent_shown = (kind, recent_version)
+            # --- opened from Home: empty the box, ready to type (Custom_1105_Search.xml sets Lumen.S.ClearBox)
+            if HOME.getProperty(P + 'ClearBox'):
+                clear_box_since = clear_box_since or now
+                if xbmc.getCondVisibility('Control.HasFocus(3000)'):
+                    if xbmc.getInfoLabel('Control.GetLabel(3000).index(1)'):
+                        suggest.put_in_search_box('')
+                    HOME.clearProperty(P + 'ClearBox')
+                    clear_box_since = None
+                elif now - clear_box_since > 2:          # focus went elsewhere: leave the text alone
+                    HOME.clearProperty(P + 'ClearBox')
+                    clear_box_since = None
+            pick = suggest.take_pick()
+            if pick:                                      # a chip was picked: it becomes the search text,
+                if suggest.put_in_search_box(pick):       # and its first result takes focus once it shows
+                    HOME.setProperty(P + 'FocusFirst', '1')
+                continue
+            # --- a film highlighted for a moment: load its details now (hidden list 508), so Select opens at once
+            focus = xbmc.getInfoLabel('System.CurrentControlID')
+            if focus in ('501', '509'):
+                fid = xbmc.getInfoLabel('Container(%s).ListItem.Property(tmdb_id)' % focus)
+                if xbmc.getInfoLabel('Container(%s).ListItem.Property(tmdb_type)' % focus) != 'movie':
+                    fid = None
+                if fid != dwell_id:
+                    dwell_id, dwell_since = fid, now
+                elif fid and now - dwell_since >= DWELL and HOME.getProperty(P + 'Prefetch') != fid \
+                        and not xbmc.getCondVisibility('Container(508).IsUpdating'):   # one lookup at a time
+                    HOME.setProperty(P + 'Prefetch', fid)
+            else:
+                dwell_id = None
             text = xbmc.getInfoLabel('Control.GetLabel(3000).index(1)').strip()
+            if not text and xbmc.getCondVisibility('System.HasActiveModalDialog | System.HasVisibleModalDialog'):
+                continue     # a dialog on top (a film's info page) hides the box from GetLabel: it isn't empty, keep the row
             if not text:
                 publisher.clear()
                 chips.clear()
@@ -230,10 +383,12 @@ def main():
     finally:
         searcher.stop()
         suggester.stop()
+        backfill.stop()
         if HOME.getProperty(P + 'Owner') == me:
             publisher.clear()
+            recent_pub.clear()
             chips.clear()
-            for name in ('Owner', 'Heartbeat', 'Busy', 'Kind'):
+            for name in ('Owner', 'Heartbeat', 'Busy', 'Kind', 'Prefetch', 'FocusFirst', 'ClearBox'):
                 HOME.clearProperty(P + name)
         log('stopped')
 

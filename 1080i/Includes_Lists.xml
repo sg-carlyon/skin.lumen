@@ -910,8 +910,14 @@
         <param name="hidden_button">List_Widget_Row_HiddenButton</param>
         <definition>
             <control type="$PARAM[control]" id="$PARAM[id]">
-                <!-- Lumen: TMDb Helper films / episodes play straight with POV (only matched items; the rest click as before) -->
-                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
+                <!-- Lumen: TMDb Helper films / episodes play straight with POV (only matched items; the rest click as before).
+                     While something is starting or opening (Lumen.Busy, the busy capsule) every click in a list is swallowed by
+                     the first action, so pressing again can't start a second POV run. Lumen.Busy is set last. -->
+                <onclick condition="$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusyNudge,1,Home)</onclick>
+                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">RunPlugin($VAR[Lumen_Play_Path])</onclick>
+                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusyTitle,$ESCVAR[Lumen_Busy_ItemTitle],Home)</onclick>
+                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.BusySub,$ESCVAR[Lumen_Busy_ItemSub],Home)</onclick>
+                <onclick condition="$EXP[Exp_Lumen_PlayWithPOV] + !$EXP[Exp_Lumen_IsBusy]">SetProperty(Lumen.Busy,play,Home)</onclick>
                 <nested />
                 <include content="$PARAM[hidden_button]_OnFocus" condition="$PARAM[hidden_button_enabled]">
                     <param name="prefix">$PARAM[hidden_button_prefix]</param>

@@ -6,7 +6,8 @@ Picking a chip sets Lumen.C.Pick; the service puts that title in the search box,
 
 Files in addon_data/skin.lumen/:
     suggest_movie.txt, suggest_tv.txt   the most popular Latin-script titles from TMDb's daily exports, rebuilt weekly
-    suggest_lang.json                   each title's original language; only English-language titles become chips
+    suggest_lang2.json                  each title's original language ('-' = horror); only English-language titles
+                                        become chips. (suggest_lang.json, before horror was left out, is no longer read.)
 """
 import io
 import json
@@ -23,7 +24,7 @@ import lumen_search_core as core
 import lumen_suggest_core as sc
 
 FOLDER = xbmcvfs.translatePath('special://profile/addon_data/skin.lumen/')
-LANG_FILE = os.path.join(FOLDER, 'suggest_lang.json')
+LANG_FILE = os.path.join(FOLDER, 'suggest_lang2.json')
 COUNT = 6
 P = 'Lumen.C.'
 HOME = xbmcgui.Window(10000)

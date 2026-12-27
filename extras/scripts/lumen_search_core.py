@@ -16,6 +16,13 @@ from urllib.parse import urlencode
 API_HOST = 'api.themoviedb.org'
 IMAGE_BASE = 'https://image.tmdb.org/t/p/'
 KINDS = ('movie', 'tv')
+HORROR = 27             # TMDb's Horror genre (films only: TV has none). The household watches no horror (2026-12-26).
+NOT_SHOWN = '-'         # the chips' language cache stores this for titles that must never become chips
+
+
+def wanted(item):
+    """False for titles Lumen never offers (horror)."""
+    return HORROR not in (item.get('genre_ids') or [])
 
 
 def normalise(text):
@@ -48,11 +55,24 @@ class TMDb:
         data = self._get('/3/search/%s?%s' % (kind, urlencode(params)))
         return [convert(kind, r) for r in data.get('results') or [] if r.get('id')]
 
+    def details(self, kind, tmdb_id):
+        """One title as the same flat dict a search result gives (for Recently searched entries saved before
+        the list kept their artwork)."""
+        if kind not in KINDS:
+            raise ValueError(kind)
+        params = {'api_key': self.api_key, 'language': self.language}
+        data = self._get('/3/%s/%d?%s' % (kind, int(tmdb_id), urlencode(params)))
+        data = dict(data, genre_ids=[g.get('id') for g in data.get('genres') or [] if g.get('id')])
+        return convert(kind, data)
+
     def original_language(self, kind, tmdb_id):
-        """One title's original language ('en', 'ja', ...), for the suggestion chips' English-only rule."""
+        """One title's original language ('en', 'ja', ...), for the suggestion chips' English-only rule.
+        Horror comes back as NOT_SHOWN, so it never becomes a chip."""
         if kind not in KINDS:
             raise ValueError(kind)
         data = self._get('/3/%s/%d?%s' % (kind, int(tmdb_id), urlencode({'api_key': self.api_key})))
+        if any(g.get('id') == HORROR for g in data.get('genres') or []):
+            return NOT_SHOWN
         return data.get('original_language') or ''
 
     def _get(self, path):
@@ -163,6 +183,72 @@ class ResultCache:
         self._d.move_to_end(k)
         while len(self._d) > self.size:
             self._d.popitem(last=False)
+
+
+class Recents:
+    """Recently searched: the titles picked from search, newest first, `keep` of each kind.
+    Each entry is a result dict (id, type, title, year, plot, rating, poster, fanart, genre_ids). Files from before
+    2026-12-26 hold [type, id] pairs; they load as bare entries that `missing()` lists so the service can fill them in."""
+
+    FIELDS = ('id', 'type', 'title', 'year', 'plot', 'rating', 'poster', 'fanart', 'genre_ids')
+
+    def __init__(self, items=None, keep=8):
+        self.keep = keep
+        self.items = []
+        for it in items or []:
+            if isinstance(it, (list, tuple)) and len(it) == 2:
+                it = {'type': it[0], 'id': it[1]}
+            if isinstance(it, dict) and it.get('type') in KINDS and str(it.get('id', '')).isdigit():
+                e = {f: it.get(f, [] if f == 'genre_ids' else '') for f in self.FIELDS}
+                e['id'] = str(e['id'])
+                self.items.append(e)
+        self._trim()
+
+    def _trim(self):
+        seen, count, out = set(), {}, []
+        for it in self.items:
+            k = (it['type'], it['id'])
+            if k in seen:
+                continue
+            seen.add(k)
+            count[it['type']] = count.get(it['type'], 0) + 1
+            if count[it['type']] <= self.keep:
+                out.append(it)
+        self.items = out
+
+    def add(self, item):
+        """Put a title first (a re-pick moves it up). `item` is a result dict, or just {'type', 'id'}."""
+        e = {f: item.get(f, [] if f == 'genre_ids' else '') for f in self.FIELDS}
+        e['id'] = str(e['id'])
+        if e['type'] not in KINDS or not e['id'].isdigit():
+            return False
+        old = next((i for i in self.items if (i['type'], i['id']) == (e['type'], e['id'])), None)
+        if old and not e['title']:                  # bare re-pick: keep what we knew
+            e = old
+        self.items = [e] + [i for i in self.items if i is not old]
+        self._trim()
+        return True
+
+    def update(self, item):
+        """Fill in a bare entry in place (no reordering)."""
+        for n, i in enumerate(self.items):
+            if (i['type'], i['id']) == (item.get('type'), str(item.get('id'))):
+                self.items[n] = {f: item.get(f, i.get(f)) for f in self.FIELDS}
+                self.items[n]['id'] = str(self.items[n]['id'])
+                return True
+        return False
+
+    def clear(self, kind=None):
+        self.items = [i for i in self.items if kind and i['type'] != kind]
+
+    def of_kind(self, kind):
+        return [i for i in self.items if i['type'] == kind]
+
+    def missing(self):
+        return [(i['type'], i['id']) for i in self.items if not i['title']]
+
+    def to_json(self):
+        return json.dumps(self.items)
 
 
 class Debouncer:

@@ -111,6 +111,14 @@ class TestLangAndChips(unittest.TestCase):
         labels, _ = sc.chips(cands, 'tv', c, 'Bluey')
         self.assertEqual(labels, ['Blue Peter'])       # what's already typed isn't offered again
 
+    def test_horror_never_becomes_a_chip(self):
+        c = sc.LangCache()
+        c.learn([{'type': 'movie', 'id': '1', 'lang': 'en', 'genre_ids': [27]},
+                 {'type': 'movie', 'id': '2', 'lang': 'en', 'genre_ids': [16]}])
+        self.assertEqual(c.get('movie', 1), '-')
+        labels, unknown = sc.chips([(1, 'Scary Film'), (2, 'Cars')], 'movie', c, 'c')
+        self.assertEqual((labels, unknown), (['Cars'], []))
+
     def test_chip_count(self):
         c = sc.LangCache({'movie:%d' % i: 'en' for i in range(10)})
         labels, _ = sc.chips([(i, 'T%d' % i) for i in range(10)], 'movie', c, 't', count=6)

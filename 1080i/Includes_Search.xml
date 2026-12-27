@@ -189,7 +189,8 @@
         <value condition="String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie)">movie</value>
         <value>tv</value>
     </variable>
-    <expression name="Exp_Lumen_HasRecent">[[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]</expression>
+    <!-- with a key: the service's count for the current kind (Lumen.R.Count); without: recent_search.py's paths -->
+    <expression name="Exp_Lumen_HasRecent">[!String.IsEmpty(Skin.String(Lumen.TMDbKey)) + Integer.IsGreaterOrEqual(Window(Home).Property(Lumen.R.Count),1)] | [String.IsEmpty(Skin.String(Lumen.TMDbKey)) + [[String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.Movie.Path))] | [!String.Contains(Window(Home).Property(TMDbHelper.UserDiscover.FolderPath),tmdb_type=movie) + !String.IsEmpty(Skin.String(Lumen.Recent.TV.Path))]]]</expression>
 
     <!-- Lumen: where Up (and the chips' row) leads from the results: the suggestion chips when they show, else the box -->
     <variable name="Lumen_Search_Results_OnUp">
@@ -307,7 +308,9 @@
                             <param name="altfocusid">3103</param>
                             <param name="hidden_button">List_ButtonMenu_Row_HiddenButton_ERow</param>
                             <param name="hidden_button_enabled">true</param>
+                            <onup>SetProperty(Lumen.SearchBoxFocus,1,Home)</onup>
                             <onup>3000</onup>
+                            <onback condition="!Player.HasMedia">SetProperty(Lumen.SearchBoxFocus,1,Home)</onback>
                             <onback condition="!Player.HasMedia">3000</onback>
                             <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus(601))</onback>
                             <onback condition="Player.HasMedia">309</onback>
@@ -324,7 +327,9 @@
                             <param name="hidden_button_enabled">true</param>
                             <param name="onclick_condition">!String.IsEqual(Container(601).ListItem.Property(guid),discover)</param>
                             <onclick condition="String.IsEqual(Container(601).ListItem.Property(guid),discover)">RunPlugin(plugin://plugin.video.themoviedb.helper/?info=user_discover$INFO[Window(Home).Property(TMDbHelper.UserDiscover.Folderpath.ParamString),&amp;,])</onclick>
+                            <onup>SetProperty(Lumen.SearchBoxFocus,1,Home)</onup>
                             <onup>3000</onup>
+                            <onback condition="!Player.HasMedia">SetProperty(Lumen.SearchBoxFocus,1,Home)</onback>
                             <onback condition="!Player.HasMedia">3000</onback>
                             <onback condition="Player.HasMedia">SetProperty(FullscreenRefocus,SetFocus(601))</onback>
                             <onback condition="Player.HasMedia">309</onback>
@@ -542,8 +547,21 @@
         <param name="include_widget">Hub_Combined_Widget</param>
         <param name="include_search">skinvariables-searchwidgets-combined</param>
         <definition>
-            <!-- Lumen: Recently searched - the films and shows picked from search results (extras/scripts/recent_search.py) -->
-            <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover)">
+            <!-- Lumen: Recently searched - the films and shows picked from search results. With a TMDb key the search
+                 service keeps them and the row is static items (no add-on start when the screen opens or after a pick);
+                 without one, extras/scripts/recent_search.py publishes a TMDb Helper path. -->
+            <include content="Lumen_Search_Service_Widget" condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEmpty(Skin.String(Lumen.TMDbKey))">
+                <param name="id">509</param>
+                <param name="include">$PARAM[include]</param>
+                <param name="items">Lumen_Search_Recent_Items</param>
+                <param name="onup">601</param>
+                <param name="refocus">SetFocus(601)</param>
+                <param name="busy">false</param>
+                <param name="visible">String.IsEqual(Container(601).ListItem.Property(guid),recent)</param>
+                <param name="allowhiddenfocus">true</param>
+            </include>
+            <include condition="!Skin.HasSetting(Search.DisableDiscover) + !String.IsEmpty(Skin.String(Lumen.TMDbKey))">Lumen_Search_Details_List</include>
+            <include content="$PARAM[include_widget]" condition="!Skin.HasSetting(Search.DisableDiscover) + String.IsEmpty(Skin.String(Lumen.TMDbKey))">
                 <param name="id">509</param>
                 <param name="content">$VAR[Lumen_Recent_Path]</param>
                 <param name="include">$PARAM[include]</param>
@@ -733,7 +751,8 @@
             <label>Clear recent searches</label>
             <property name="guid">recent-clear</property>
             <property name="widget_id">$NUMBER[509]</property>
-            <onclick>RunScript(special://skin/extras/scripts/recent_search.py,clear,$VAR[Lumen_Recent_Kind])</onclick>
+            <onclick condition="!String.IsEmpty(Skin.String(Lumen.TMDbKey))">SetProperty(Lumen.S.Cmd,clear:$VAR[Lumen_Recent_Kind],Home)</onclick>
+            <onclick condition="String.IsEmpty(Skin.String(Lumen.TMDbKey))">RunScript(special://skin/extras/scripts/recent_search.py,clear,$VAR[Lumen_Recent_Kind])</onclick>
             <visible>String.IsEqual(Container(3003).ListItem.Property(mode),discover)</visible>
             <visible>String.IsEmpty(Control.GetLabel(3000).index(1))</visible>
             <visible>$EXP[Exp_Lumen_HasRecent]</visible>
@@ -839,14 +858,26 @@
         <value>$VAR[Search_Label_Results_0,, ]$VAR[Search_Label_Results_1,, ]$VAR[Search_Label_Results_2,, ]$VAR[Search_Label_Results_3,, ]$VAR[Search_Label_Results_4,, ]$VAR[Search_Label_Results_5,, ]$VAR[Search_Label_Results_6,, ]$VAR[Search_Label_Results_7,, ]$VAR[Search_Label_Results_8,, ]$VAR[Search_Label_Results_9,, ]</value>
     </variable>
 
+    <!-- Lumen: each change here starts script.skinvariables (a Python add-on), so only encode when something reads it:
+         the no-key results row (Lumen_Search_Results_Path) and the keyword / MDbList modes (Search_Bar_Disc_KeywordPath).
+         With the search service on, these ran on every letter typed for nothing: on the NUC 2-7 overlapping runs took
+         4-12 s each and held up everything else in Python (a film's details, the recent-search save) for 10+ s. -->
+    <variable name="Search_Term_Encoder_310_Path">
+        <value condition="!String.IsEmpty(Control.GetLabel(3000).index(1)) + [String.IsEmpty(Skin.String(Lumen.TMDbKey)) | String.IsEqual(Container(3003).ListItem.Property(mode),moviekeywords) | String.IsEqual(Container(3003).ListItem.Property(mode),mdblists)]">plugin://script.skinvariables/?info=get_encoded_string&amp;unencoded_paths=true&amp;&amp;$INFO[Control.GetLabel(3000).index(1)]</value>
+        <value></value>
+    </variable>
+    <variable name="Search_Term_Encoder_320_Path">
+        <value condition="String.IsEmpty(Skin.String(Lumen.TMDbKey)) + !String.IsEmpty(Container(310).ListItem.Label)">plugin://script.skinvariables/?info=get_encoded_string&amp;unencoded_paths=true&amp;&amp;$INFO[Container(310).ListItem.Label]</value>
+        <value></value>
+    </variable>
     <include name="Search_Term_DoubleEncoder">
         <include content="Object_Hidden_List">
             <param name="id">310</param>
-            <content>plugin://script.skinvariables/?info=get_encoded_string&amp;unencoded_paths=true&amp;&amp;$INFO[Control.GetLabel(3000).index(1)]</content>
+            <content>$VAR[Search_Term_Encoder_310_Path]</content>
         </include>
         <include content="Object_Hidden_List">
             <param name="id">320</param>
-            <content>plugin://script.skinvariables/?info=get_encoded_string&amp;unencoded_paths=true&amp;&amp;$INFO[Container(310).ListItem.Label]</content>
+            <content>$VAR[Search_Term_Encoder_320_Path]</content>
         </include>
     </include>
 

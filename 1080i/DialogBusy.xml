@@ -8,9 +8,9 @@
             <param name="spinspinner">true</param>
             <param name="icon">special://skin/extras/icons/kodi.png</param>
             <param name="haslabel">false</param>
-            <!-- Lumen: never over the stream loading screen, and only after 0.2 s, so the split-second busy moments when
+            <!-- Lumen: never over the stream loading screen or Lumen's own busy capsule (Custom_1130), and only after 0.2 s, so the split-second busy moments when
                  POV starts and when the player opens don't flash a spinner -->
-            <param name="visible">[!Window.IsActive(DialogExtendedProgressBar.xml) | [Window.IsActive(fullscreenvideo) | Window.IsActive(visualisation)]] + [!Window.IsActive(DialogVolumeBar.xml) | Player.Muted] + !Window.IsVisible(progress_media.xml)</param>
+            <param name="visible">[!Window.IsActive(DialogExtendedProgressBar.xml) | [Window.IsActive(fullscreenvideo) | Window.IsActive(visualisation)]] + [!Window.IsActive(DialogVolumeBar.xml) | Player.Muted] + !Window.IsVisible(progress_media.xml) + String.IsEmpty(Window(Home).Property(Lumen.Busy))</param>
             <param name="windowopen_delay">200</param>
             <param name="visible_condition">!$EXP[Exp_FurnitureBusy_AnimationCond_DialogBusy]</param>
             <param name="windowopen_condition">!$EXP[Exp_FurnitureBusy_AnimationCond_DialogBusy]</param>

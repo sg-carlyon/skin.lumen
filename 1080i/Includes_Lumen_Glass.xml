@@ -136,6 +136,31 @@
          onclick condition matches (CGUIBaseContainer::OnClick, HasActionsMeetingCondition). -->
     <expression name="Exp_Lumen_PlayWithPOV">System.AddonIsEnabled(plugin.video.pov) + !ListItem.IsFolder + String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/?info=play) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]</expression>
 
+    <!-- The same POV match for the info page's own item (its Play button). -->
+    <expression name="Exp_Lumen_InfoPlayWithPOV">System.AddonIsEnabled(plugin.video.pov) + String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.themoviedb.helper/) + [[String.IsEqual(ListItem.DBType,movie) + [!String.IsEmpty(ListItem.Property(tmdb_id)) | !String.IsEmpty(ListItem.UniqueID(tmdb))]] | [String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.Season) + !String.IsEmpty(ListItem.Episode) + [!String.IsEmpty(ListItem.Property(tvshow.tmdb_id)) | !String.IsEmpty(ListItem.Property(tvshow.uniqueid.tmdb)) | [String.IsEqual(ListItem.Property(tmdb_type),tv) + !String.IsEmpty(ListItem.Property(tmdb_id))]]]]</expression>
+
+    <!-- Busy capsule (Custom_1130_Lumen_Busy.xml): what is starting. A click that plays sets Lumen.BusyTitle / BusySub from
+         its item ("Bluey" + "S2 E9", or a film's title + year), then Lumen.Busy last. -->
+    <expression name="Exp_Lumen_IsBusy">!String.IsEmpty(Window(Home).Property(Lumen.Busy))</expression>
+    <variable name="Lumen_Busy_ItemTitle">
+        <value condition="String.IsEqual(ListItem.DBType,episode) + !String.IsEmpty(ListItem.TVShowTitle)">$INFO[ListItem.TVShowTitle]</value>
+        <value condition="!String.IsEmpty(ListItem.Title)">$INFO[ListItem.Title]</value>
+        <value>$INFO[ListItem.Label]</value>
+    </variable>
+    <variable name="Lumen_Busy_ItemSub">
+        <value condition="String.IsEqual(ListItem.DBType,episode)">S$INFO[ListItem.Season] E$INFO[ListItem.Episode]</value>
+        <value>$INFO[ListItem.Year]</value>
+    </variable>
+    <variable name="Lumen_Busy_Line1">
+        <value condition="!String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) + Player.HasVideo">$INFO[VideoPlayer.TVShowTitle,,  ·  ]$INFO[VideoPlayer.Title]</value>
+        <value condition="String.IsEqual(Window(Home).Property(Lumen.Busy),play)">Starting</value>
+        <value>Opening</value>
+    </variable>
+    <variable name="Lumen_Busy_Line2">
+        <value condition="!String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) + Player.HasVideo">Press Back again to stop</value>
+        <value>$INFO[Window(Home).Property(Lumen.BusyTitle)]$INFO[Window(Home).Property(Lumen.BusySub),  ·  ,]</value>
+    </variable>
+
     <!-- Rescrape (info page): clear POV's saved results for this title, then a full search with every scraper (disabled
          ones too) and no quality / size / language filters, always ending on the link list. extras/scripts/lumen_rescrape.py -->
     <variable name="Lumen_Rescrape_Args">

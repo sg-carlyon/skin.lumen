@@ -16,6 +16,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
+import lumen_search_core as core
 from lumen_search_core import normalise
 
 EXPORT_URL = 'https://files.tmdb.org/p/exports/%s_%s.json.gz'
@@ -181,9 +182,12 @@ class LangCache:
             self.dirty = True
 
     def learn(self, results):
-        """Search results (lumen_search_core.convert dicts with 'lang') teach languages for free."""
+        """Search results (lumen_search_core.convert dicts with 'lang') teach languages for free.
+        Horror is stored as NOT_SHOWN, so it never becomes a chip."""
         for it in results:
-            if it.get('lang'):
+            if not core.wanted(it):
+                self.put(it['type'], it['id'], core.NOT_SHOWN)
+            elif it.get('lang'):
                 self.put(it['type'], it['id'], it['lang'])
 
     def dumps(self):
@@ -223,8 +227,9 @@ def index_is_fresh(day, now=None, max_age=timedelta(days=7)):
     so a weekly refresh (~34 MB from files.tmdb.org) is plenty."""
     if not day:
         return False
-    try:
-        built = datetime.strptime(day, '%Y-%m-%d').replace(tzinfo=timezone.utc)
+    try:   # not datetime.strptime: in Kodi's Python its first call from a thread fails ('NoneType' object is not callable)
+        y, m, d = (int(x) for x in day.split('-'))
+        built = datetime(y, m, d, tzinfo=timezone.utc)
     except ValueError:
         return False
     now = now or datetime.now(timezone.utc)

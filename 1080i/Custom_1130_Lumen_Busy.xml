@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lumen: the busy capsule, bottom right in smoked glass, so a press always shows that something is happening.
+     Lumen.Busy (Timers.xml lumen_busy_*): "Starting <title>" while POV gets going, "Opening <title>" while an info page or
+     a show's seasons load. Kodi's own busy spinner (DialogBusy.xml, same corner) stays hidden meanwhile.
+     Lumen.StopArmed: "Press Back again to stop" over full-screen video after the first Back / Esc (lumen_stop_press).
+     A dialog with a visible condition takes no input, so it never gets in the way of the remote. -->
+<window type="dialog" id="1130">
+    <visible>[!String.IsEmpty(Window(Home).Property(Lumen.Busy)) + !Window.IsVisible(progress_media.xml) + !Window.IsVisible(1129)] | [!String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) + Player.HasVideo]</visible>
+    <zorder>1001</zorder>
+    <controls>
+        <control type="group">
+            <right>60</right>
+            <bottom>60</bottom>
+            <width>600</width>
+            <height>100</height>
+            <!-- a busy capsule waits 150 ms, so instant pages never flash it; the stop warning shows at once -->
+            <animation effect="fade" start="0" end="100" time="200" delay="150" tween="sine" easing="out" condition="String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">WindowOpen</animation>
+            <animation effect="fade" start="0" end="100" time="150" tween="sine" easing="out" condition="!String.IsEmpty(Window(Home).Property(Lumen.StopArmed))">WindowOpen</animation>
+            <animation effect="slide" start="0,24" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
+            <animation effect="fade" start="100" end="0" time="200" tween="sine" easing="out">WindowClose</animation>
+            <control type="image">
+                <left>-40</left><top>-20</top><right>-40</right><bottom>-60</bottom>
+                <texture border="60">lumen/glass/capsule_shadow.png</texture>
+            </control>
+            <control type="image">
+                <texture border="20" colordiffuse="D90C0F14">common/dialog.png</texture>
+            </control>
+            <control type="image">
+                <texture border="34">lumen/glass/capsule.png</texture>
+            </control>
+            <!-- dots while busy, a stop square for the warning. The dots step twice a second instead of spinning: anything that moves
+                 every frame makes Kodi redraw non-stop, and add-ons then wait for its lock - with a spinner here POV's loading
+                 screen came 3 s later on the NUC (2026-12-27: 3.6-5.0 s instead of 1.4-2.1 s). -->
+            <control type="multiimage">
+                <left>28</left><top>28</top><width>44</width><height>44</height>
+                <imagepath>lumen/busy_dots/</imagepath>
+                <timeperimage>450</timeperimage>
+                <fadetime>0</fadetime>
+                <loop>yes</loop>
+                <aspectratio>keep</aspectratio>
+                <visible>String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) | !Player.HasVideo</visible>
+            </control>
+            <control type="image">
+                <left>38</left><top>38</top><width>24</width><height>24</height>
+                <texture colordiffuse="E6FFFFFF">common/white.png</texture>
+                <visible>!String.IsEmpty(Window(Home).Property(Lumen.StopArmed)) + Player.HasVideo</visible>
+            </control>
+            <control type="label">
+                <left>96</left><right>34</right><top>16</top><height>30</height>
+                <aligny>center</aligny>
+                <font>font_tiny_bold</font>
+                <textcolor>99FFFFFF</textcolor>
+                <label>$VAR[Lumen_Busy_Line1]</label>
+            </control>
+            <control type="label">
+                <left>96</left><right>34</right><top>46</top><height>40</height>
+                <aligny>center</aligny>
+                <font>font_main_bold</font>
+                <textcolor>F2FFFFFF</textcolor>
+                <label>$VAR[Lumen_Busy_Line2]</label>
+            </control>
+        </control>
+    </controls>
+</window>

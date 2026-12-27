@@ -99,6 +99,21 @@ class TestLanguage(unittest.TestCase):
             t.original_language('person', 1)
 
 
+class TestNoHorror(unittest.TestCase):
+    """The household watches no horror (2026-12-26): genre 27 never reaches search, chips or Recently searched."""
+    def test_wanted(self):
+        self.assertFalse(core.wanted({'genre_ids': [27, 53]}))
+        self.assertTrue(core.wanted({'genre_ids': [16, 10751]}))
+        self.assertTrue(core.wanted({'genre_ids': []}))
+        self.assertTrue(core.wanted({}))
+
+    def test_language_lookup_marks_horror(self):
+        t, _, _ = client([(200, json.dumps({'original_language': 'en', 'genres': [{'id': 27, 'name': 'Horror'}]}).encode()),
+                          (200, json.dumps({'original_language': 'en', 'genres': [{'id': 16, 'name': 'Animation'}]}).encode())])
+        self.assertEqual(t.original_language('movie', 1), core.NOT_SHOWN)
+        self.assertEqual(t.original_language('movie', 2), 'en')
+
+
 class TestRank(unittest.TestCase):
     def conv(self, *rows):
         return [core.convert('movie', r) for r in rows]
@@ -153,6 +168,54 @@ class TestCacheAndDebounce(unittest.TestCase):
         self.assertEqual(d.update('up'), 'up')
         d.reset(); d.update('up'); now[0] = 0.8
         self.assertEqual(d.update('up'), 'up')
+
+
+class TestDetails(unittest.TestCase):
+    def test_details_converts_like_a_search_result(self):
+        body = json.dumps(dict(movie(12, 'Finding Nemo', date='2003-05-30'), genres=[{'id': 16, 'name': 'Animation'}])).encode()
+        t, log, _ = client([(200, body)])
+        it = t.details('movie', '12')
+        self.assertIn('/3/movie/12?', log[0])
+        self.assertEqual((it['id'], it['type'], it['title'], it['year']), ('12', 'movie', 'Finding Nemo', '2003'))
+        self.assertEqual(it['genre_ids'], [16])
+
+
+class TestRecents(unittest.TestCase):
+    def full(self, kind, i, title='T'):
+        return {'type': kind, 'id': str(i), 'title': title, 'poster': 'p', 'year': '2000'}
+
+    def test_old_pairs_load_as_bare_entries(self):
+        r = core.Recents([['movie', '862'], ['tv', '82728'], ['bad', '1'], ['movie', 'x']])
+        self.assertEqual([(i['type'], i['id']) for i in r.items], [('movie', '862'), ('tv', '82728')])
+        self.assertEqual(r.missing(), [('movie', '862'), ('tv', '82728')])
+
+    def test_add_puts_first_without_repeats_and_keeps_eight_per_kind(self):
+        r = core.Recents()
+        for i in range(10):
+            r.add(self.full('movie', i))
+        r.add(self.full('tv', 99))
+        r.add(self.full('movie', 5))
+        movies = r.of_kind('movie')
+        self.assertEqual(len(movies), 8)
+        self.assertEqual(movies[0]['id'], '5')
+        self.assertEqual(len([m for m in movies if m['id'] == '5']), 1)
+        self.assertEqual(r.of_kind('tv')[0]['id'], '99')
+
+    def test_bare_repick_keeps_known_artwork(self):
+        r = core.Recents([self.full('movie', 1, 'Up'), self.full('movie', 2, 'Cars')])
+        r.add({'type': 'movie', 'id': '2'})
+        self.assertEqual(r.items[0]['title'], 'Cars')
+
+    def test_update_fills_in_place_and_clear_by_kind(self):
+        r = core.Recents([['movie', '1'], ['tv', '2']])
+        self.assertTrue(r.update(self.full('tv', 2, 'Bluey')))
+        self.assertEqual(r.items[1]['title'], 'Bluey')
+        self.assertEqual(r.missing(), [('movie', '1')])
+        r.clear('movie')
+        self.assertEqual([i['type'] for i in r.items], ['tv'])
+        r.clear()
+        self.assertEqual(r.items, [])
+        self.assertEqual(json.loads(core.Recents([self.full('movie', 3)]).to_json())[0]['id'], '3')
 
 
 if __name__ == '__main__':

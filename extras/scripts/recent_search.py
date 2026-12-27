@@ -9,6 +9,10 @@ The list lives in addon_data/skin.lumen/recent_search.json. It is published as t
 and Skin.String(Lumen.Recent.TV.Path), so Movies > Search only shows films and TV shows > Search only shows TV. Each is
 one script.skinvariables get_filter_dir path that merges a TMDb Helper "details" item per title, so every entry has full
 artwork and opens exactly like a search result would.
+
+With a TMDb key set, the search service (lumen_search.py) keeps this file itself, as full entries with artwork
+(lumen_search_core.Recents), and the screen shows them without TMDb Helper. This script is only used without a key; it
+reads both formats and keeps whatever it doesn't change.
 """
 import json
 import re
@@ -24,20 +28,37 @@ FILE = FOLDER + 'recent_search.json'
 TYPES = {'movie': 'movie', 'tvshow': 'tv', 'tv': 'tv'}
 
 
-def load():
+def read_raw():
     try:
         with xbmcvfs.File(FILE) as f:
             data = json.loads(f.read() or '[]')
-        return [(str(t), str(i)) for t, i in data if t in TYPES.values() and str(i).isdigit()]
+        return data if isinstance(data, list) else []
     except Exception:
         return []
 
 
+def pair(entry):
+    """(type, id) from a [type, id] pair or a full entry (dict), or None."""
+    if isinstance(entry, dict):
+        t, i = entry.get('type'), entry.get('id')
+    elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+        t, i = entry
+    else:
+        return None
+    return (str(t), str(i)) if t in TYPES.values() and str(i).isdigit() else None
+
+
+def load():
+    return [p for p in (pair(e) for e in read_raw()) if p]
+
+
 def save(items):
+    """Write the (type, id) list, keeping the full entry the service wrote for any title it already knows."""
+    full = {pair(e): e for e in read_raw() if isinstance(e, dict) and pair(e)}
     if not xbmcvfs.exists(FOLDER):
         xbmcvfs.mkdirs(FOLDER)
     with xbmcvfs.File(FILE, 'w') as f:
-        f.write(json.dumps(items))
+        f.write(json.dumps([full.get(tuple(i), list(i)) for i in items]))
     publish(items)
 
 
